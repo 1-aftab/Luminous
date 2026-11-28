@@ -2,15 +2,13 @@
 
 **Browse beyond the noise.** A privacy-minded Android browser prototype built with Kotlin, Jetpack Compose, Android WebView, Room, and DataStore.
 
-## Build without consuming GitHub artifact storage
+## CI and downloadable releases
 
-The `Android CI` workflow builds and tests on GitHub's ephemeral runner. It intentionally:
+`Android CI` runs tests and debug/release builds on GitHub's ephemeral runner. It does not use Actions caches or upload workflow artifacts, and removes temporary build output after the run.
 
-- does **not** use GitHub Actions cache;
-- does **not** upload APKs, build reports, or other artifacts;
-- removes the temporary Gradle and APK build output before the runner exits.
+`Publish Android APK to Release` runs when a GitHub Release is published. It checks out the release tag, runs unit tests, builds the minified **release** APK, verifies the package ZIP, creates a SHA-256 checksum, and attaches an explicitly named **unsigned** APK plus checksum to that release. The APK is unsigned so you can sign it yourself in Termux with your own debug key. GitHub Release assets use Releases storage; the workflow does not upload Actions artifacts or persist build caches.
 
-This keeps the repository and Actions artifact/cache storage free of generated binaries. The trade-off is deliberate: Actions reports whether the build passed, but there is no APK download attached to the run. To keep a build, build it locally or choose a release/storage destination separately.
+Create a semantic version release such as `v1.0.0` from the merged source. The APK's `versionName` comes from that tag. To install it, sign the downloaded `Luminous-v1.0.0-unsigned.apk` locally first; Android will not install an unsigned APK. Keep your signing key private and backed up. A debug-key signature is suitable for personal testing, but updates must always be signed with the same key.
 
 ## Run locally
 

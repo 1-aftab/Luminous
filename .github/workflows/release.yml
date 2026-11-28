@@ -1,0 +1,58 @@
+name: Publish Android APK to Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and attach unsigned release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out released source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Install JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Gradle without a persistent cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Validate release version tag
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Use a semantic version tag such as v1.0.0 or v1.2.0-rc.1" >&2
+            exit 1
+          fi
+      - name: Clean workspace outputs
+        run: gradle --no-daemon clean
+      - name: Build and test release APK
+        run: gradle --no-daemon --no-build-cache testDebugUnitTest assembleRelease
+      - name: Verify package and prepare checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          RELEASE_APK="$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk"
+          cp "$APK" "$RELEASE_APK"
+          sha256sum "$RELEASE_APK" > "$RELEASE_APK.sha256"
+          echo "RELEASE_APK=$RELEASE_APK" >> "$GITHUB_ENV"
+      - name: Attach APK and checksum to this GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RELEASE_APK" "$RELEASE_APK.sha256" --clobber
+      - name: Remove temporary build outputs
+        if: always()
+        run: rm -rf .gradle build app/build "$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk" "$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk.sha256"
