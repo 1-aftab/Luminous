@@ -2,15 +2,29 @@
 
 **Browse beyond the noise.** A privacy-minded Android browser prototype built with Kotlin, Jetpack Compose, Android WebView, Room, and DataStore.
 
-## Build without consuming GitHub artifact storage
+## CI and downloadable releases
 
-The `Android CI` workflow builds and tests on GitHub's ephemeral runner. It intentionally:
+`Android CI` runs tests and debug/release builds on GitHub's ephemeral runner. It does not use Actions caches or upload workflow artifacts, and removes temporary build output after the run.
 
-- does **not** use GitHub Actions cache;
-- does **not** upload APKs, build reports, or other artifacts;
-- removes the temporary Gradle and APK build output before the runner exits.
+`Signed Android release` runs when a `v*` tag is pushed. It builds and tests a minified **release** APK, signs and verifies it, creates a SHA-256 checksum, and attaches both files to a GitHub Release. Release assets do use GitHub Releases storage; they are intentionally separate from Actions artifact storage.
 
-This keeps the repository and Actions artifact/cache storage free of generated binaries. The trade-off is deliberate: Actions reports whether the build passed, but there is no APK download attached to the run. To keep a build, build it locally or choose a release/storage destination separately.
+### Configure release signing once
+
+Android updates must keep using the same private signing key. Create and securely back up your own keystore, then add these repository Actions secrets (never commit the keystore or share its passwords in chat):
+
+- `ANDROID_RELEASE_KEYSTORE_BASE64` — base64-encoded keystore file
+- `ANDROID_RELEASE_STORE_PASSWORD`
+- `ANDROID_RELEASE_KEY_ALIAS`
+- `ANDROID_RELEASE_KEY_PASSWORD`
+
+Example to generate a key and encode it locally (keep the `.jks` file and passwords in a secure backup):
+
+```sh
+keytool -genkeypair -v -keystore luminous-release.jks -alias luminous -keyalg RSA -keysize 3072 -validity 10000
+base64 -w0 luminous-release.jks
+```
+
+Add the four values under **Repository Settings → Secrets and variables → Actions**. Once configured and the change is merged, push a version tag such as `v1.0.0`; the workflow publishes a signed installable APK and checksum. The workflow fails rather than publishing an unsigned APK if signing secrets are missing or incomplete.
 
 ## Run locally
 
