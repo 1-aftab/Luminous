@@ -135,7 +135,19 @@ the decision was extracted; the WebView-side wiring is verified on a device (§8
 
 ## 7. Verification
 
-_Pending CI for the commit below._
+Source commit `8684b8f`, branch `arena/91fe3580-luminous`, GitHub Actions — all green:
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| Android CI — *Compile and test (no artifact upload)* (push event) | `46475911969` | **success** — `Build and run unit tests` green (97 tests), no check annotations |
+| Android CI — *Compile and test (no artifact upload)* (pull-request event, PR #7) | `46475898442` | **success** — same job green |
+| Publish latest installable debug APK | `46475898332` | **success** — unit tests + debug APK, `Verify APK and create checksum`, rolling release refreshed |
+
+`debug-latest` asset: `Luminous-debug.apk`, 19,626,464 bytes (≈18.7 MiB) — the same size as Step 1,
+confirming no new dependency and no added bulk.
+
+CI has no emulator, so the block page rendering and the WebView wiring are checked on a device (§8);
+the decision the WebView consults is covered by the 16 policy tests.
 
 ## 8. On-device check
 
