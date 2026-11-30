@@ -13,7 +13,7 @@ import android.net.Uri
  * `Uri`-based host extraction, same allowlist test, same "ad wins over tracker" precedence — only the
  * return type changed from `Boolean` to [BlockCategory] so the caller can classify the block.
  */
-class RequestBlocker {
+internal class RequestBlocker {
 
     private val adHosts = setOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
