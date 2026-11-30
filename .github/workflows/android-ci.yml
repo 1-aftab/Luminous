@@ -31,8 +31,18 @@ jobs:
       - name: Clean workspace outputs
         run: gradle --no-daemon clean
       - name: Build and run unit tests
-        run: gradle --no-daemon --no-build-cache testDebugUnitTest assembleDebug assembleRelease
+        shell: bash
+        run: gradle --no-daemon --no-build-cache testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
+      - name: Surface build errors in check annotations
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/gradle-build.log" ]]; then
+            DETAILS="$(grep -E '(^e: | error:|What went wrong|Execution failed|Unresolved reference|Could not resolve|FAILED)' "$RUNNER_TEMP/gradle-build.log" | tail -n 30 | tr '\n' ' ')"
+            if [[ -z "$DETAILS" ]]; then DETAILS="$(tail -n 30 "$RUNNER_TEMP/gradle-build.log" | tr '\n' ' ')"; fi
+            echo "::error title=Gradle failure details::$DETAILS"
+          fi
       # The runner is ephemeral; do not upload APKs or save Gradle caches as GitHub artifacts.
       - name: Remove transient build outputs
         if: always()
-        run: rm -rf .gradle build app/build
+        run: rm -rf .gradle build app/build "$RUNNER_TEMP/gradle-build.log"

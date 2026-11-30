@@ -28,6 +28,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -45,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,16 +63,16 @@ import com.luminous.browser.privacy.RequestBlocker
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
-private val Ink = Color(0xFF08090B)
-private val Panel = Color(0xFF111318)
-private val Raised = Color(0xFF191C23)
-private val Line = Color(0xFF272A33)
-private val Muted = Color(0xFF9296A3)
-private val Paper = Color(0xFFF1F1F5)
-private val Violet = Color(0xFFA9A5FF)
+internal val Ink = Color(0xFF0C0E0D)
+internal val Panel = Color(0xFF131715)
+internal val Raised = Color(0xFF1A201D)
+internal val Line = Color(0xFF2B322E)
+internal val Muted = Color(0xFF929A95)
+internal val Paper = Color(0xFFE9EDE9)
+internal val Accent = Color(0xFFD3B47B)
 
 private data class BrowserTab(val id: Long, var url: String, var title: String, val privateMode: Boolean)
-private enum class Overlay { NONE, TABS, BOOKMARKS, HISTORY, PRIVACY, SETTINGS, MORE }
+private enum class Overlay { NONE, TABS, BOOKMARKS, HISTORY, PRIVACY, SETTINGS, ABOUT, MORE }
 
 class MainActivity : androidx.activity.ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,7 +83,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val initialUrl = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
             ?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }.orEmpty()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Violet, background = Ink, surface = Panel)) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Ink, surface = Panel)) {
                 LuminousBrowser(database, preferences, blocker, initialUrl)
             }
         }
@@ -105,6 +108,8 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
     var marked by remember { mutableStateOf(false) }
     var showEnginePicker by remember { mutableStateOf(false) }
     var findText by remember { mutableStateOf<String?>(null) }
+    var showTutorial by remember { mutableStateOf(false) }
+    var tutorialStep by remember { mutableIntStateOf(0) }
     val keyboard = LocalSoftwareKeyboardController.current
     val progress by animateFloatAsState(pageProgress, label = "progress")
 
@@ -128,14 +133,33 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
         tabs.add(tab); selectedId = tab.id; address = ""; overlay = Overlay.NONE; webView = null
     }
 
-    BackHandler(enabled = overlay != Overlay.NONE || webView?.canGoBack() == true || activeTab.url.isNotBlank()) {
+    fun finishTutorial() {
+        showTutorial = false
+        tutorialStep = 0
+        scope.launch { preferences.setTutorialCompleted(true) }
+    }
+
+    BackHandler(enabled = settings.consentAccepted && (showTutorial || overlay != Overlay.NONE || webView?.canGoBack() == true || activeTab.url.isNotBlank())) {
         when {
+            showTutorial -> { showTutorial = false; tutorialStep = 0 }
             overlay != Overlay.NONE -> overlay = Overlay.NONE
             webView?.canGoBack() == true -> webView?.goBack()
             activeTab.url.isNotBlank() -> { activeTab.url = ""; address = ""; webView = null }
         }
     }
 
+    if (!settings.consentAccepted) {
+        ConsentScreen(onContinue = {
+            scope.launch { preferences.setConsentAccepted(true) }
+            if (!settings.tutorialCompleted) showTutorial = true
+        })
+    } else if (showTutorial) {
+        TutorialScreen(
+            step = tutorialStep,
+            onNext = { if (tutorialStep < 3) tutorialStep += 1 else finishTutorial() },
+            onSkip = { finishTutorial() }
+        )
+    } else {
     Box(Modifier.fillMaxSize().background(Ink).statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth().background(Ink)) {
@@ -164,7 +188,7 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                             if (address.isNotEmpty()) {
                                 IconButtonSmall(Icons.Default.Close, "Clear address") { address = "" }
                             } else if (activeTab.url.isNotBlank()) {
-                                IconButtonSmall(if (marked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, "Bookmark page", tint = if (marked) Violet else Muted) {
+                                IconButtonSmall(if (marked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, "Bookmark page", tint = if (marked) Accent else Muted) {
                                     scope.launch {
                                         if (marked) database.dao().deleteBookmark(activeTab.url)
                                         else database.dao().saveBookmark(Bookmark(activeTab.url, activeTab.title.ifBlank { activeTab.url }))
@@ -175,17 +199,17 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                         }
                     }
                     Spacer(Modifier.width(6.dp))
-                    IconButtonSmall(Icons.Default.Shield, "Privacy protection", tint = Violet) { overlay = Overlay.PRIVACY }
+                    IconButtonSmall(Icons.Default.Shield, "Privacy protection", tint = Accent) { overlay = Overlay.PRIVACY }
                     Box {
                         IconButtonSmall(Icons.Default.Tab, "Tabs: ${tabs.size}") { overlay = Overlay.TABS }
-                        Box(Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 1.dp).size(13.dp).clip(CircleShape).background(Violet), contentAlignment = Alignment.Center) {
+                        Box(Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 1.dp).size(13.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
                             Text(tabs.size.toString(), fontSize = 8.sp, color = Ink, fontWeight = FontWeight.Bold)
                         }
                     }
                     IconButtonSmall(Icons.Default.MoreVert, "Menu") { overlay = Overlay.MORE }
                 }
                 AnimatedVisibility(isLoading) {
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(2.dp), color = Violet, trackColor = Ink)
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(2.dp), color = Accent, trackColor = Ink)
                 }
             }
 
@@ -195,7 +219,6 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                         onSearch = { openAddress(it) },
                         onEngine = { showEnginePicker = true },
                         engine = settings.searchEngine,
-                        onQuickLink = { openAddress(it) },
                         onBookmarkScreen = { overlay = Overlay.BOOKMARKS },
                         onHistoryScreen = { overlay = Overlay.HISTORY },
                         privateMode = activeTab.privateMode
@@ -245,7 +268,7 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                 title = { Text("Search engine", color = Paper) },
                 text = { Column { listOf("DuckDuckGo", "Google", "Bing", "Brave Search").forEach { engine ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { scope.launch { preferences.setSearchEngine(engine) }; showEnginePicker = false }.padding(vertical = 13.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(engine, color = Paper, modifier = Modifier.weight(1f)); if (settings.searchEngine == engine) Icon(Icons.Default.Check, null, tint = Violet)
+                        Text(engine, color = Paper, modifier = Modifier.weight(1f)); if (settings.searchEngine == engine) Icon(Icons.Default.Check, null, tint = Accent)
                     }
                 } } }, confirmButton = { TextButton(onClick = { showEnginePicker = false }) { Text("Done") } })
         }
@@ -262,7 +285,7 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (tab.id == selectedId) Raised else Panel).clickable {
                             selectedId = tab.id; address = tab.url; overlay = Overlay.NONE; webView = null
                         }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (tab.privateMode) Icons.Default.VisibilityOff else Icons.Default.Public, null, tint = if (tab.privateMode) Violet else Muted, modifier = Modifier.size(19.dp))
+                            Icon(if (tab.privateMode) Icons.Default.VisibilityOff else Icons.Default.Public, null, tint = if (tab.privateMode) Accent else Muted, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) { Text(tab.title.ifBlank { "New tab" }, color = Paper, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(if (tab.privateMode) "Private tab" else tab.url.ifBlank { "Start browsing" }, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             IconButtonSmall(Icons.Default.Close, "Close tab") {
@@ -284,7 +307,7 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 500.dp)) {
                     items(history, key = { it.id }) { item -> ListEntry(item.title, item.url, Icons.Default.History, onClick = { openAddress(item.url) }) }
                 }
-                TextButton(onClick = { scope.launch { database.dao().clearHistory() } }) { Text("Clear browsing history", color = Violet) }
+                TextButton(onClick = { scope.launch { database.dao().clearHistory() } }) { Text("Clear browsing history", color = Accent) }
             }
             Overlay.PRIVACY -> SheetPanel(onDismiss = { overlay = Overlay.NONE }, title = "Privacy protection") {
                 Text("Protection runs locally on this device.", color = Muted, fontSize = 13.sp)
@@ -304,7 +327,7 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                 if (activeTab.url.startsWith("https://")) Text("\nSecure connection · HTTPS", color = Color(0xFF83CDAA), fontSize = 12.sp)
             }
             Overlay.SETTINGS -> SheetPanel(onDismiss = { overlay = Overlay.NONE }, title = "Settings") {
-                Text("PRIVACY", color = Violet, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text("PRIVACY", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 SettingSwitch("Ad blocking", "Filter known ad requests on device", settings.adBlocking) { scope.launch { preferences.setAdBlocking(it) } }
                 SettingSwitch("Tracker protection", "Filter known analytics requests", settings.trackerBlocking) { scope.launch { preferences.setTrackerBlocking(it) } }
                 SettingSwitch("Desktop site", "Use a desktop browser identity", settings.desktopMode) { enabled ->
@@ -312,13 +335,13 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                     webView?.settings?.userAgentString = if (enabled) DESKTOP_UA else android.webkit.WebSettings.getDefaultUserAgent(context)
                     webView?.reload()
                 }
-                Text("BROWSER", color = Violet, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                Text("BROWSER", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 ListEntry("Search engine", settings.searchEngine, Icons.Default.Search, onClick = { showEnginePicker = true })
                 ListEntry("Bookmarks", "${bookmarks.size} saved pages", Icons.Default.Bookmark, onClick = { overlay = Overlay.BOOKMARKS })
                 ListEntry("Browsing history", "${history.size} recent pages", Icons.Default.History, onClick = { overlay = Overlay.HISTORY })
-                Text("VPN", color = Violet, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                Text("VPN", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 Text("VPN provider required. Luminous does not include VPN servers or claim to create an encrypted tunnel.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 6.dp))
-                TextButton(onClick = { scope.launch { database.dao().clearHistory(); CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); Toast.makeText(context, "Browsing data cleared", Toast.LENGTH_SHORT).show() } }) { Text("Clear browsing data", color = Violet) }
+                TextButton(onClick = { scope.launch { database.dao().clearHistory(); CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); Toast.makeText(context, "Browsing data cleared", Toast.LENGTH_SHORT).show() } }) { Text("Clear browsing data", color = Accent) }
             }
             Overlay.MORE -> SheetPanel(onDismiss = { overlay = Overlay.NONE }, title = "Browser") {
                 ListEntry("Bookmarks", "Saved pages", Icons.Default.Bookmark, onClick = { overlay = Overlay.BOOKMARKS })
@@ -326,9 +349,15 @@ private fun LuminousBrowser(database: BrowserDatabase, preferences: BrowserPrefe
                 ListEntry("Find in page", "Search this website", Icons.Default.FindInPage, onClick = { overlay = Overlay.NONE; findText = "" })
                 ListEntry("Copy address", "Copy current page URL", Icons.Default.ContentCopy, onClick = { (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("URL", activeTab.url)); Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show(); overlay = Overlay.NONE })
                 ListEntry("Settings", "Privacy and browser preferences", Icons.Default.Settings, onClick = { overlay = Overlay.SETTINGS })
+                ListEntry("How to use Luminous", "A short interactive tour", Icons.Default.HelpOutline, onClick = { overlay = Overlay.NONE; tutorialStep = 0; showTutorial = true })
+                ListEntry("About Luminous", "What this browser does and does not do", Icons.Default.Info, onClick = { overlay = Overlay.ABOUT })
+            }
+            Overlay.ABOUT -> SheetPanel(onDismiss = { overlay = Overlay.NONE }, title = "About Luminous") {
+                AboutContent(onTour = { overlay = Overlay.NONE; tutorialStep = 0; showTutorial = true })
             }
             Overlay.NONE -> Unit
         }
+    }
     }
 }
 
@@ -440,48 +469,121 @@ private fun BrowserWebView(
 }
 
 @Composable
-private fun HomeScreen(onSearch: (String) -> Unit, onEngine: () -> Unit, engine: String, onQuickLink: (String) -> Unit, onBookmarkScreen: () -> Unit, onHistoryScreen: () -> Unit, privateMode: Boolean) {
+private fun HomeScreen(
+    onSearch: (String) -> Unit,
+    onEngine: () -> Unit,
+    engine: String,
+    onBookmarkScreen: () -> Unit,
+    onHistoryScreen: () -> Unit,
+    privateMode: Boolean
+) {
     var query by remember { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
-    Column(Modifier.fillMaxSize().padding(horizontal = 25.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(0.72f))
-        BrandMark(Modifier.size(56.dp))
-        Spacer(Modifier.height(22.dp))
-        Text(if (privateMode) "Private browsing" else "Browse beyond the noise.", color = Paper, fontSize = 25.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp)
-        Spacer(Modifier.height(8.dp))
-        Text(if (privateMode) "Your private tab is not saved to history." else "A quieter place to explore.", color = Muted, fontSize = 14.sp)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 25.dp)
+    ) {
         Spacer(Modifier.height(30.dp))
-        Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(19.dp)).background(Panel).border(1.dp, Line, RoundedCornerShape(19.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Search, null, tint = Violet)
-            Spacer(Modifier.width(11.dp))
-            BasicTextField(query, { query = it }, Modifier.weight(1f), singleLine = true, textStyle = TextStyle(color = Paper, fontSize = 15.sp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onSearch(query); keyboard?.hide() }), decorationBox = { inner -> if (query.isEmpty()) Text("Search or enter address", color = Muted, fontSize = 14.sp); inner() })
-            Box {
-                Text("${engineLabel(engine)}  ▾", color = Violet, fontSize = 12.sp, modifier = Modifier.clickable { onEngine() }.padding(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(Modifier.size(30.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("LUMINOUS", color = Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.1.sp)
+            Spacer(Modifier.weight(1f))
+            Text(if (privateMode) "PRIVATE" else "BROWSER", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
+        }
+        Spacer(Modifier.height(66.dp))
+        Text(if (privateMode) "PRIVATE SESSION" else "A QUIETER START", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
+        Spacer(Modifier.height(13.dp))
+        Text(
+            if (privateMode) "A little room\nto explore." else "The web,\nwithout the noise.",
+            color = Paper, fontSize = 37.sp, lineHeight = 42.sp, fontWeight = FontWeight.Light,
+            letterSpacing = (-1.1).sp
+        )
+        Spacer(Modifier.height(13.dp))
+        Text(
+            if (privateMode) "This tab is kept out of your local history." else "No feed to catch up on. Just a place to go where you meant to.",
+            color = Muted, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.widthIn(max = 300.dp)
+        )
+        Spacer(Modifier.height(34.dp))
+        Row(
+            Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(14.dp)).background(Panel)
+                .border(1.dp, Line, RoundedCornerShape(14.dp)).padding(horizontal = 15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Search, null, tint = Accent, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(12.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                textStyle = TextStyle(color = Paper, fontSize = 15.sp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch(query); keyboard?.hide() }),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) Text("Search or enter address", color = Muted, fontSize = 14.sp)
+                    inner()
+                }
+            )
+            if (query.isNotEmpty()) {
+                IconButtonSmall(Icons.Default.ArrowForward, "Search") { onSearch(query); keyboard?.hide() }
             }
         }
-        Spacer(Modifier.height(30.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            QuickAction("Bookmarks", Icons.Default.Bookmark, Modifier.weight(1f), onBookmarkScreen)
-            QuickAction("History", Icons.Default.History, Modifier.weight(1f), onHistoryScreen)
-            QuickAction("DuckDuckGo", Icons.Default.Public, Modifier.weight(1f)) { onQuickLink("https://duckduckgo.com") }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 11.dp, bottom = 34.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("SEARCH WITH", color = Muted, fontSize = 9.sp, letterSpacing = 1.6.sp)
+            Spacer(Modifier.width(10.dp))
+            Text(engineLabel(engine), color = Paper, fontSize = 12.sp, modifier = Modifier.clickable { onEngine() })
+            Icon(Icons.Default.ExpandMore, null, tint = Accent, modifier = Modifier.size(17.dp).clickable { onEngine() })
+            Spacer(Modifier.weight(1f))
+            Text("CHANGE", color = Accent, fontSize = 9.sp, letterSpacing = 1.3.sp, modifier = Modifier.clickable { onEngine() })
         }
-        Spacer(Modifier.weight(1f))
-        Text("LUMINOUS  ·  PRIVATE BY DESIGN", color = Color(0xFF555965), fontSize = 10.sp, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 26.dp))
+        HorizontalDivider(color = Line, thickness = 1.dp)
+        Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("YOUR LIBRARY", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.8.sp)
+            Spacer(Modifier.weight(1f))
+            Text("ON THIS DEVICE", color = Muted.copy(alpha = .7f), fontSize = 9.sp, letterSpacing = 1.sp)
+        }
+        HomeLibraryRow("Saved pages", "Bookmarks and collections", Icons.Default.BookmarkBorder, onBookmarkScreen)
+        HorizontalDivider(color = Line.copy(alpha = .65f), thickness = 1.dp)
+        HomeLibraryRow("Recently visited", "Your non-private history", Icons.Default.History, onHistoryScreen)
+        Spacer(Modifier.height(38.dp))
+        Text("No feed  ·  No account  ·  No Luminous analytics", color = Muted.copy(alpha = .72f), fontSize = 10.sp, letterSpacing = .2.sp)
+        Spacer(Modifier.height(22.dp))
     }
 }
 
 @Composable
-private fun BrandMark(modifier: Modifier = Modifier) {
-    Box(modifier.clip(CircleShape).background(Violet.copy(alpha = .13f)).border(1.dp, Violet.copy(alpha = .5f), CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(Violet))
-        Box(Modifier.size(21.dp).clip(CircleShape).border(1.dp, Violet.copy(alpha = .35f), CircleShape))
+private fun HomeLibraryRow(
+    title: String,
+    detail: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Paper, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(2.dp))
+            Text(detail, color = Muted, fontSize = 11.sp)
+        }
+        Icon(Icons.Default.ArrowForward, null, tint = Muted, modifier = Modifier.size(16.dp))
     }
 }
 
 @Composable
-private fun QuickAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(17.dp)).background(Panel).clickable(onClick = onClick).padding(vertical = 17.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, null, tint = Violet, modifier = Modifier.size(21.dp)); Spacer(Modifier.height(8.dp)); Text(label, color = Muted, fontSize = 11.sp, maxLines = 1)
+internal fun BrandMark(modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(9.dp)).background(Panel)
+            .border(1.dp, Accent.copy(alpha = .6f), RoundedCornerShape(9.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("L", color = Accent, fontSize = 19.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -515,13 +617,13 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
 @Composable
 private fun ListEntry(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).clickable(onClick = onClick).padding(vertical = 11.dp, horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Violet, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(title, color = Paper, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(detail, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }; trailing?.invoke()
+        Icon(icon, null, tint = Accent, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(title, color = Paper, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(detail, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }; trailing?.invoke()
     }
 }
 
 @Composable
 private fun ActionPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Row(modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(Raised).clickable(onClick = onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Violet, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(label, color = Paper, fontSize = 12.sp) }
+    Row(modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(Raised).clickable(onClick = onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = Accent, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(label, color = Paper, fontSize = 12.sp) }
 }
 
 @Composable
