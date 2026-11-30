@@ -179,7 +179,29 @@ count decreases.
 
 ## 7. Verification
 
-_Pending CI for this branch._
+Branch `arena/c580c685-luminous`. The first push (`6d958ae`) **failed** to compile:
+
+| Run | Workflow | Result |
+| --- | --- | --- |
+| `46479213517` | Android CI | **failure** — `:app:compileDebugKotlin` / `:app:compileReleaseKotlin`: `RequestBlocker.kt:35 'public' function exposes its 'internal' return type 'BlockCategory'` |
+
+Fixed in `b03176c` by making `RequestBlocker` module-internal (it has no consumer outside the app
+module). Re-run, all green:
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| Android CI (push) | `46479990201` | **success** — `Build and run unit tests` green, 129 tests |
+| Android CI (pull_request, PR #8) | `46480003024` | **success** |
+| Publish latest installable debug APK | `46479990235` | **success** — `Luminous-debug.apk` 19,642,844 B |
+
+The only check annotation on the green run is a pre-existing GitHub Actions notice ("Node.js 20 is
+deprecated" for `gradle/actions/setup-gradle@v4`), unrelated to this change.
+
+APK size grew by ~16 KB (19,626,464 → 19,642,844 B): the new Kotlin classes. No dependency added.
+
+CI has no emulator, so the live-updating sheet, the rotation behaviour and the private bucket's
+clearing are checked on a device (§8). The counting rule, classification, reset and concurrency are
+covered by the 32 new unit tests.
 
 ## 8. On-device check
 
