@@ -103,16 +103,16 @@ sweep.
 
 | # | Criterion | How it is verified |
 |---|---|---|
-| A1 | Project compiles (debug + release) and unit tests run | GitHub Actions `Android CI` — Android CI run 46465257113 was the Phase 0 baseline; a new run ID is recorded in the PR |
+| A1 | Project compiles (debug + release) and unit tests run | `Android CI` **run 46468063062 — success** (steps 5 "Clean workspace outputs" and 6 "Build and run unit tests" both passed, i.e. `testDebugUnitTest assembleDebug assembleRelease`). Installable APK: `Publish latest installable debug APK` **run 46468062936 — success** |
 | A2 | No colour literal outside `ui/theme/LuminousPalette.kt` | `grep -rn "0xFF" app/src/main/java` returns only the palette file |
 | A3 | No `fontSize =` outside `ui/theme/` in **new** files | the component library declares none; legacy screens keep theirs until Phase 2 |
 | A4 | Every palette pair used for text clears 4.5:1 | `PaletteContrastTest` (8 tests) |
 | A5 | Spacing/radius/motion invariants hold | `DesignTokenTest` (6 tests) |
-| A6 | Address/search resolution cannot produce a malformed URL | `SearchAddressResolverTest` (13 tests) |
+| A6 | Address/search resolution cannot produce a malformed URL | `SearchAddressResolverTest` (12 tests) |
 | A7 | All existing browser features still reachable | feature inventory in `PHASE-0-AUDIT.md` §2 is unchanged; Phase 1 touched no WebView, tab, bookmark, history, download, consent or tour logic |
 | A8 | App identity preserved | package `com.luminous.browser`, applicationId, name "Luminous", palette and brand mark unchanged |
 
-Test count after Phase 1: **27 test methods** (was 2). All run on the JVM under
+Test count after Phase 1: **26 test methods** (was 2). All run on the JVM under
 `testDebugUnitTest` — no device, no Robolectric, no network.
 
 ---
@@ -125,3 +125,28 @@ Test count after Phase 1: **27 test methods** (was 2). All run on the JVM under
 - `adblock-rust`, JNI crate, filter lists, cosmetic filtering — Phase 4.
 - Light theme, appearance setting — when the setting exists.
 - Localisation (`strings.xml`) — Phase 2, with the screens that own the text.
+
+---
+
+## 7. Verification record
+
+| Run | Workflow | Commit | Outcome |
+|---|---|---|---|
+| 46465257113 | Android CI | `33a65c2` (Phase 0 docs) | success — baseline |
+| 46468063062 | Android CI | `bf76c09` (Phase 1) | **success** — clean, unit tests, debug APK, release APK |
+| 46468062936 | Publish latest installable debug APK | `bf76c09` | **success** — tests, APK built and verified, rolling release refreshed |
+
+Between them, run 46467607393 (Android CI) and 46467607410 (debug APK) failed at step
+"Clean workspace outputs" — Gradle configuration, before any source was compiled — with no
+diagnostic output, because that step did not write the log the annotation step reads. Re-running
+was not permitted for the CI token (HTTP 403), so the same commit was rebuilt and passed,
+confirming a transient runner/network failure rather than a code fault. The workflow was changed
+so a configuration failure now produces a readable annotation instead of an anonymous red X
+(see §8).
+
+## 8. CI diagnostics change (kept, not reverted)
+
+`gradle --no-daemon clean` now tees to `$RUNNER_TEMP/gradle-build.log` in all three workflows, and
+the failure-annotation grep also matches configuration errors (`Could not GET`,
+`Could not initialize`, `Plugin [id`, `Caused by:`). A failure in the clean/configure step is now
+diagnosable from the run's annotations instead of only from the raw log.
