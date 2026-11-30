@@ -29,7 +29,12 @@ jobs:
           gradle-version: '8.13'
           cache-disabled: true
       - name: Clean workspace outputs
-        run: gradle --no-daemon clean
+        shell: bash
+        # Capture the log even here: a configuration failure never reaches the build step,
+        # and without this the run fails with no diagnostic text at all.
+        run: |
+          set -o pipefail
+          gradle --no-daemon clean 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
       - name: Build and run unit tests
         shell: bash
         run: gradle --no-daemon --no-build-cache testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
@@ -38,7 +43,7 @@ jobs:
         shell: bash
         run: |
           if [[ -f "$RUNNER_TEMP/gradle-build.log" ]]; then
-            DETAILS="$(grep -E '(^e: | error:|What went wrong|Execution failed|Unresolved reference|Could not resolve|FAILED)' "$RUNNER_TEMP/gradle-build.log" | tail -n 30 | tr '\n' ' ')"
+            DETAILS="$(grep -E '(^e: | error:|What went wrong|Execution failed|Unresolved reference|Could not resolve|Could not GET|Could not initialize|Plugin \[id|Caused by:|There were failing tests|FAILED)' "$RUNNER_TEMP/gradle-build.log" | tail -n 30 | tr '\n' ' ')"
             if [[ -z "$DETAILS" ]]; then DETAILS="$(tail -n 30 "$RUNNER_TEMP/gradle-build.log" | tr '\n' ' ')"; fi
             echo "::error title=Gradle failure details::$DETAILS"
           fi
