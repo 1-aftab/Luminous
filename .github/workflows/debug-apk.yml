@@ -34,7 +34,12 @@ jobs:
           gradle-version: '8.13'
           cache-disabled: true
       - name: Clean workspace outputs
-        run: gradle --no-daemon clean
+        shell: bash
+        # Capture the log even here: a configuration failure never reaches the build step,
+        # and without this the run fails with no diagnostic text at all.
+        run: |
+          set -o pipefail
+          gradle --no-daemon clean 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
       - name: Run unit tests and build debug APK
         shell: bash
         run: |
