@@ -22,7 +22,10 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. The r
 
 ## Current implementation
 
-- Compose dark-first home and browser UI with a combined address/search field and selectable DuckDuckGo, Google, Bing, or Brave Search.
+- First-launch privacy consent that plainly explains what the app stores locally, what websites/search providers receive, and the limits of private tabs and the small built-in filter list.
+- A short, repeatable interactive tour for search, tabs, protection controls, and bookmarks; an in-app About section describes the actual engine, privacy boundaries, and the VPN provider requirement.
+- A bespoke graphite-and-warm-brass visual system, editorial left-aligned start page, and text-led library links instead of a generic centered-orb/card dashboard.
+- Compose dark-first browser UI with a combined address/search field and selectable DuckDuckGo, Google, Bing, or Brave Search.
 - WebView page navigation, back/forward/reload/stop, share/copy URL, secure-connection indicator, page find, download handoff to Android DownloadManager, and external URI handling.
 - Multiple switchable tabs and private tabs. Private tabs are omitted from history, disable cookies/storage while active, and clear WebView cookies/storage/cache when leaving the private WebView.
 - Bookmarks and non-private browsing history stored locally in Room; ad/tracker preferences, search engine, and desktop-site setting persist in DataStore.

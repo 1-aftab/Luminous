@@ -13,7 +13,9 @@ data class BrowserSettings(
     val adBlocking: Boolean = true,
     val trackerBlocking: Boolean = true,
     val searchEngine: String = "DuckDuckGo",
-    val desktopMode: Boolean = false
+    val desktopMode: Boolean = false,
+    val consentAccepted: Boolean = false,
+    val tutorialCompleted: Boolean = false
 )
 
 class BrowserPreferences(private val context: Context) {
@@ -22,7 +24,9 @@ class BrowserPreferences(private val context: Context) {
             adBlocking = prefs[AD_BLOCKING] ?: true,
             trackerBlocking = prefs[TRACKER_BLOCKING] ?: true,
             searchEngine = prefs[SEARCH_ENGINE] ?: "DuckDuckGo",
-            desktopMode = prefs[DESKTOP_MODE] ?: false
+            desktopMode = prefs[DESKTOP_MODE] ?: false,
+            consentAccepted = prefs[CONSENT_ACCEPTED] ?: false,
+            tutorialCompleted = prefs[TUTORIAL_COMPLETED] ?: false
         )
     }
 
@@ -30,11 +34,15 @@ class BrowserPreferences(private val context: Context) {
     suspend fun setTrackerBlocking(enabled: Boolean) { context.browserDataStore.edit { it[TRACKER_BLOCKING] = enabled } }
     suspend fun setSearchEngine(engine: String) { context.browserDataStore.edit { it[SEARCH_ENGINE] = engine } }
     suspend fun setDesktopMode(enabled: Boolean) { context.browserDataStore.edit { it[DESKTOP_MODE] = enabled } }
+    suspend fun setConsentAccepted(accepted: Boolean) { context.browserDataStore.edit { it[CONSENT_ACCEPTED] = accepted } }
+    suspend fun setTutorialCompleted(completed: Boolean) { context.browserDataStore.edit { it[TUTORIAL_COMPLETED] = completed } }
 
     companion object {
         private val AD_BLOCKING = booleanPreferencesKey("ad_blocking")
         private val TRACKER_BLOCKING = booleanPreferencesKey("tracker_blocking")
         private val SEARCH_ENGINE = stringPreferencesKey("search_engine")
         private val DESKTOP_MODE = booleanPreferencesKey("desktop_mode")
+        private val CONSENT_ACCEPTED = booleanPreferencesKey("consent_accepted")
+        private val TUTORIAL_COMPLETED = booleanPreferencesKey("tutorial_completed")
     }
 }
