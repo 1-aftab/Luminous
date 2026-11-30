@@ -4,9 +4,11 @@
 
 ## CI and downloadable releases
 
-`Android CI` runs tests and debug/release builds on GitHub's ephemeral runner. It does not use Actions caches or upload workflow artifacts, and removes temporary build output after the run.
+`Android CI` runs tests and debug/release builds on GitHub's ephemeral runner. It does not upload Actions artifacts or save Gradle caches, and removes temporary build output after the run.
 
-`Publish Android APK to Release` runs when a GitHub Release is published. It checks out the release tag, runs unit tests, builds the minified **release** APK, verifies the package ZIP, creates a SHA-256 checksum, and attaches an explicitly named **unsigned** APK plus checksum to that release. The APK is unsigned so you can sign it yourself in Termux with your own debug key. GitHub Release assets use Releases storage; the workflow does not upload Actions artifacts or persist build caches.
+`Publish latest installable debug APK` runs for each branch push (and can be started manually). After unit tests pass, it builds the Android **debug** variant, which Gradle signs automatically with a debug key, then replaces the APK and SHA-256 checksum on the rolling [`debug-latest` pre-release](https://github.com/1-aftab/Luminous/releases/tag/debug-latest). This APK installs without you signing it. As the CI debug signing key may differ between runs, Android may require uninstalling an older debug build before installing a newer one. The debug package has the `.debug` application ID and is separate from the production app. APKs are stored as GitHub Release assets, not Actions artifacts.
+
+`Publish Android APK to Release` runs when a GitHub Release is published. It checks out the release tag, runs unit tests, builds the minified **release** APK, verifies the package ZIP, creates a SHA-256 checksum, and attaches an explicitly named **unsigned** APK plus checksum to that release. The APK is unsigned so you can sign it yourself in Termux with your own debug key. Keep your signing key private and backed up; updates to that production package must always be signed with the same key.
 
 Create a semantic version release such as `v1.0.0` from the merged source. The APK's `versionName` comes from that tag. To install it, sign the downloaded `Luminous-v1.0.0-unsigned.apk` locally first; Android will not install an unsigned APK. Keep your signing key private and backed up. A debug-key signature is suitable for personal testing, but updates must always be signed with the same key.
 
