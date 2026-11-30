@@ -148,7 +148,26 @@ which is the actual defect being fixed.
 
 | Run | Workflow | Outcome |
 |---|---|---|
-| _filled in after CI_ | | |
+| [46472051434](https://github.com/1-aftab/Luminous/actions/runs/46472051434) | Android CI | **success** — 66 unit tests, debug APK, minified release APK (R8 with the new keep rule) |
+| [46472052834](https://github.com/1-aftab/Luminous/actions/runs/46472052834) | Publish latest installable debug APK | **success** — APK built, `unzip`-verified, rolling release refreshed (19.6 MB) |
+
+Both runs passed on the first attempt with no build fixes required.
+
+### Device check you can do in two minutes
+
+The unit tests prove the browser never destroys or rebuilds a resident page. Whether a *real* WebView
+keeps its scroll offset is only observable on hardware:
+
+1. Install the rolling debug APK from `releases/tag/debug-latest` (uninstall the previous debug build
+   first if Android rejects the update).
+2. Open three tabs, e.g. a long article, a second site, and a third.
+3. Scroll halfway down tab 1, switch to tab 2, then back to tab 1.
+4. Expected: the page is still there, still scrolled, and **Back** is enabled and returns to the
+   previous page in that tab.
+5. Tap **Home** on that tab, then open a different site; **Back** should return to the article, because
+   the page was retained rather than destroyed.
+6. Open 4+ tabs on a phone and revisit the oldest: the tab switcher says "reloads when opened" — that
+   is the LRU working, not a bug.
 
 ## 8. Not in this step
 
