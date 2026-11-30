@@ -18,9 +18,12 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import com.luminous.browser.privacy.BlockCategory
+import com.luminous.browser.privacy.BlockedKind
 import com.luminous.browser.privacy.BlockedPage
 import com.luminous.browser.privacy.InterceptOutcome
 import com.luminous.browser.privacy.RequestInterceptionPolicy
+import com.luminous.browser.privacy.countingKindFor
 import com.luminous.browser.ui.tabs.BrowserTab
 
 internal const val DESKTOP_USER_AGENT =
@@ -32,11 +35,26 @@ internal const val DESKTOP_USER_AGENT =
  * A WebView is created once and outlives many recompositions, so its clients cannot capture
  * Compose state directly — they would capture the state of the composition that created them.
  * The composition refreshes these fields on every pass instead, and the clients always read the
- * current values. `shouldBlock` is called from WebView's background interception thread and must
- * therefore stay free of Compose state.
+ * current values. `classify` and `onBlockedRequest` are called from WebView's background
+ * interception threads and must therefore stay free of Compose state.
  */
 internal class LatestPageCallbacks {
-    var shouldBlock: (String) -> Boolean = { false }
+
+    /**
+     * Classifies one request URL for the given privacy mode. Pure: the implementation must not
+     * mutate statistics — counting happens in [onBlockedRequest], from the served outcome.
+     */
+    var classify: (url: String, privateTab: Boolean) -> BlockCategory = { _, _ -> BlockCategory.NONE }
+
+    /**
+     * Called once for each blocked request, with the outcome that was actually served.
+     *
+     * This is the only place a blocking statistic is recorded, so allowed requests can never be
+     * counted and one interception can never be counted twice.
+     */
+    var onBlockedRequest: (category: BlockCategory, kind: BlockedKind, privateTab: Boolean) -> Unit =
+        { _, _, _ -> }
+
     var onPageStarted: (Long) -> Unit = {}
     var onPageFinished: (PageFinishedInfo) -> Unit = {}
     var onHistoryChanged: (Long, String, String, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> }
@@ -118,11 +136,17 @@ internal fun createPageHandle(
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
+                val url = request.url?.toString()
+
+                // One classification per request, and it decides nothing by itself: the policy
+                // below still owns the allow/block decision.
+                val category = callbacks.classify(url.orEmpty(), private)
+
                 val outcome = RequestInterceptionPolicy.decide(
-                    url = request.url?.toString(),
+                    url = url,
                     isForMainFrame = request.isForMainFrame,
                     method = request.method,
-                    shouldBlock = callbacks.shouldBlock
+                    shouldBlock = { category != BlockCategory.NONE }
                 )
 
                 // Remember which document we substituted, so onPageFinished can report it as a
@@ -130,6 +154,13 @@ internal fun createPageHandle(
                 // thread, read on the UI thread.
                 if (request.isForMainFrame) {
                     blockedDocumentUrl.set((outcome as? InterceptOutcome.BlockMainFrame)?.url)
+                }
+
+                // Statistics are recorded from the outcome, never from the decision, so an allowed
+                // request cannot be counted and this call site cannot be reached twice for one
+                // interception. Page lifecycle callbacks (started/finished/history) never count.
+                countingKindFor(outcome)?.let { kind ->
+                    callbacks.onBlockedRequest(category, kind, private)
                 }
 
                 return when (outcome) {

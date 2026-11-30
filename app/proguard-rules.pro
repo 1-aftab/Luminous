@@ -5,3 +5,9 @@
 -keepclassmembers class com.luminous.browser.ui.tabs.BrowserViewModel {
     <init>(androidx.lifecycle.SavedStateHandle);
 }
+
+# BlockingStatsViewModel is instantiated reflectively by the default ViewModel factory, which needs
+# a no-argument constructor. R8 must not strip it in minified release builds.
+-keep class com.luminous.browser.privacy.BlockingStatsViewModel {
+    <init>();
+}

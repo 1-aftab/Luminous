@@ -49,6 +49,8 @@ import com.luminous.browser.data.BrowserDatabase
 import com.luminous.browser.data.BrowserPreferences
 import com.luminous.browser.data.BrowserSettings
 import com.luminous.browser.data.HistoryEntry
+import com.luminous.browser.privacy.BlockingCounts
+import com.luminous.browser.privacy.BlockingStatsViewModel
 import com.luminous.browser.privacy.HistoryPolicy
 import com.luminous.browser.privacy.RequestBlocker
 import com.luminous.browser.ui.browser.DESKTOP_USER_AGENT
@@ -111,6 +113,10 @@ private fun LuminousBrowser(
 
     // Tab set lives in a ViewModel so it survives configuration changes and process death.
     val session: BrowserViewModel = viewModel()
+
+    // Blocking statistics live in their own ViewModel: rotation keeps the numbers, process death
+    // ends them (nothing is persisted), and Compose observes them, so the sheet stays live.
+    val stats = viewModel<BlockingStatsViewModel>().stats
     val tabState = session.state
     val activeTab = tabState.active
 
@@ -150,8 +156,13 @@ private fun LuminousBrowser(
     }
 
     SideEffect {
-        pageCallbacks.shouldBlock = { url ->
-            blocker.shouldBlock(url, settings.adBlocking, settings.trackerBlocking)
+        // Classification is pure; the matcher never touches statistics.
+        pageCallbacks.classify = { url, _ ->
+            blocker.classify(url, settings.adBlocking, settings.trackerBlocking)
+        }
+        // The only place a statistic is recorded, and only for outcomes that were actually blocked.
+        pageCallbacks.onBlockedRequest = { category, kind, privateTab ->
+            stats.record(category, kind, inPrivateTab = privateTab)
         }
         pageCallbacks.onPageStarted = { id ->
             session.onPageStarted(id)
@@ -206,6 +217,9 @@ private fun LuminousBrowser(
         CookieManager.getInstance().setAcceptCookie(!targetPrivate)
         CookieManager.getInstance().removeAllCookies(null)
         WebStorage.getInstance().deleteAllData()
+        // Private statistics must not outlive private browsing: the bucket is discarded, never
+        // merged into the normal one.
+        if (current) stats.clearPrivate()
     }
 
     fun openAddress(
@@ -563,23 +577,48 @@ private fun LuminousBrowser(
                         scope.launch { preferences.setTrackerBlocking(it) }
                     }
                     Spacer(Modifier.height(10.dp))
+                    val privateMode = activeTab.privateTab
+                    // Observing a StateFlow: the tiles update themselves as requests are blocked,
+                    // instead of showing whatever the count happened to be when this opened.
+                    val counts by stats.forMode(privateMode).collectAsState(initial = BlockingCounts.EMPTY)
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Raised).padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("Blocked this session", color = Paper, fontWeight = FontWeight.Medium)
-                            Text("Counts reflect requests intercepted on this device", color = Muted, fontSize = 11.sp)
+                            Text(
+                                if (privateMode) "Blocked this session · private" else "Blocked this session",
+                                color = Paper,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                if (privateMode) {
+                                    "Private counts only, cleared when private browsing ends"
+                                } else {
+                                    "Intercepted on this device since Luminous started"
+                                },
+                                color = Muted,
+                                fontSize = 11.sp
+                            )
                         }
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(top = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        StatTile("Ads", blocker.adsBlocked.toString(), Modifier.weight(1f))
-                        StatTile("Trackers", blocker.trackersBlocked.toString(), Modifier.weight(1f))
+                        StatTile("Ads", counts.ads.toString(), Modifier.weight(1f))
+                        StatTile("Trackers", counts.trackers.toString(), Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "${counts.subresources} requests blocked · ${counts.navigations} page loads stopped",
+                        color = Muted,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                    TextButton(onClick = { stats.resetSession() }) {
+                        Text("Reset session counts", color = Amber, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         "Ruleset is a small built-in starter list; it is not automatically updated. " +
                             "Some ads or trackers may not be blocked.",
@@ -642,6 +681,7 @@ private fun LuminousBrowser(
                             database.dao().clearHistory()
                             CookieManager.getInstance().removeAllCookies(null)
                             WebStorage.getInstance().deleteAllData()
+                            stats.resetSession()
                             Toast.makeText(context, "Browsing data cleared", Toast.LENGTH_SHORT).show()
                         }
                     }) {
