@@ -18,6 +18,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import com.luminous.browser.privacy.BlockedPage
+import com.luminous.browser.privacy.InterceptOutcome
+import com.luminous.browser.privacy.RequestInterceptionPolicy
 import com.luminous.browser.ui.tabs.BrowserTab
 
 internal const val DESKTOP_USER_AGENT =
@@ -35,11 +38,26 @@ internal const val DESKTOP_USER_AGENT =
 internal class LatestPageCallbacks {
     var shouldBlock: (String) -> Boolean = { false }
     var onPageStarted: (Long) -> Unit = {}
-    var onPageFinished: (Long, String, String, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> }
+    var onPageFinished: (PageFinishedInfo) -> Unit = {}
     var onHistoryChanged: (Long, String, String, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> }
     var onProgress: (Long, Int) -> Unit = { _, _ -> }
     var onExternal: (Uri) -> Unit = {}
 }
+
+/**
+ * Everything the UI needs when a page commits.
+ *
+ * [wasBlockedPage] is true when this document is the block page Luminous served for a blocked
+ * top-level navigation, so it can be kept out of browsing history and titled honestly.
+ */
+internal data class PageFinishedInfo(
+    val tabId: Long,
+    val url: String,
+    val title: String,
+    val canGoBack: Boolean,
+    val canGoForward: Boolean,
+    val wasBlockedPage: Boolean
+)
 
 /** The parts of a [PageHandle] that only exist on Android. */
 internal interface ViewPageHandle : PageHandle {
@@ -62,6 +80,8 @@ internal fun createPageHandle(
     callbacks: LatestPageCallbacks
 ): ViewPageHandle {
     val private = tab.privateTab
+    // Which document, if any, we substituted for a blocked top-level navigation in this page.
+    val blockedDocumentUrl = java.util.concurrent.atomic.AtomicReference<String?>(null)
     val webView = WebView(context).apply {
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -98,17 +118,25 @@ internal fun createPageHandle(
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
-                if (callbacks.shouldBlock(request.url.toString())) {
-                    return WebResourceResponse(
-                        "text/plain",
-                        "utf-8",
-                        204,
-                        "Blocked",
-                        emptyMap(),
-                        java.io.ByteArrayInputStream(ByteArray(0))
-                    )
+                val outcome = RequestInterceptionPolicy.decide(
+                    url = request.url?.toString(),
+                    isForMainFrame = request.isForMainFrame,
+                    method = request.method,
+                    shouldBlock = callbacks.shouldBlock
+                )
+
+                // Remember which document we substituted, so onPageFinished can report it as a
+                // block page and it never reaches browsing history. Written on the interception
+                // thread, read on the UI thread.
+                if (request.isForMainFrame) {
+                    blockedDocumentUrl.set((outcome as? InterceptOutcome.BlockMainFrame)?.url)
                 }
-                return super.shouldInterceptRequest(view, request)
+
+                return when (outcome) {
+                    is InterceptOutcome.Allow -> super.shouldInterceptRequest(view, request)
+                    is InterceptOutcome.BlockSubresource -> blockedSubresourceResponse()
+                    is InterceptOutcome.BlockMainFrame -> blockedMainFrameResponse(outcome)
+                }
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
@@ -116,12 +144,17 @@ internal fun createPageHandle(
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
+                val finishedUrl = url ?: view.url.orEmpty()
+                val blockedUrl = blockedDocumentUrl.get()
                 callbacks.onPageFinished(
-                    tab.id,
-                    url ?: view.url.orEmpty(),
-                    view.title.orEmpty(),
-                    view.canGoBack(),
-                    view.canGoForward()
+                    PageFinishedInfo(
+                        tabId = tab.id,
+                        url = finishedUrl,
+                        title = view.title.orEmpty(),
+                        canGoBack = view.canGoBack(),
+                        canGoForward = view.canGoForward(),
+                        wasBlockedPage = blockedUrl != null && blockedUrl == finishedUrl
+                    )
                 )
             }
 
@@ -187,6 +220,40 @@ internal fun createPageHandle(
     }
 
     return WebViewPageHandle(webView, tab.id, tab.privateTab)
+}
+
+/** Blocked subresource: unchanged behaviour — no body, no visible surface. */
+private fun blockedSubresourceResponse(): WebResourceResponse =
+    WebResourceResponse(
+        "text/plain",
+        "utf-8",
+        204,
+        "Blocked",
+        emptyMap(),
+        java.io.ByteArrayInputStream(ByteArray(0))
+    )
+
+/**
+ * Blocked top-level navigation.
+ *
+ * Never an empty 204: that produced a blank document. This serves a complete, inert page instead —
+ * no scripts, no subresources, no navigation — so nothing is fetched from the blocked origin and
+ * there is no redirect to loop on.
+ */
+private fun blockedMainFrameResponse(outcome: InterceptOutcome.BlockMainFrame): WebResourceResponse {
+    val html = BlockedPage.html(outcome.url, outcome.host)
+    return WebResourceResponse(
+        "text/html",
+        "utf-8",
+        200,
+        "Blocked by Luminous",
+        mapOf(
+            "Cache-Control" to "no-store",
+            "Content-Security-Policy" to "default-src 'none'; style-src 'unsafe-inline'",
+            "X-Content-Type-Options" to "nosniff"
+        ),
+        java.io.ByteArrayInputStream(html.toByteArray(Charsets.UTF_8))
+    )
 }
 
 /**

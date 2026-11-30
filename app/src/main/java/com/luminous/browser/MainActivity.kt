@@ -49,6 +49,7 @@ import com.luminous.browser.data.BrowserDatabase
 import com.luminous.browser.data.BrowserPreferences
 import com.luminous.browser.data.BrowserSettings
 import com.luminous.browser.data.HistoryEntry
+import com.luminous.browser.privacy.HistoryPolicy
 import com.luminous.browser.privacy.RequestBlocker
 import com.luminous.browser.ui.browser.DESKTOP_USER_AGENT
 import com.luminous.browser.ui.browser.LatestPageCallbacks
@@ -159,16 +160,21 @@ private fun LuminousBrowser(
         pageCallbacks.onProgress = { id, value ->
             if (id == session.state.activeId) pageProgress = value / 100f
         }
-        pageCallbacks.onPageFinished = { id, url, title, canBack, canForward ->
-            session.onPageFinished(id, url, title, canBack, canForward)
-            val finished = session.state.tabById(id)
-            if (finished != null && !finished.privateTab && url.startsWith("http")) {
+        pageCallbacks.onPageFinished = { info ->
+            session.onPageFinished(info.tabId, info.url, info.title, info.canGoBack, info.canGoForward)
+            val finished = session.state.tabById(info.tabId)
+            val privateTab = finished?.privateTab == true
+            // A page Luminous served because it blocked the navigation is not a visited page:
+            // an ad domain must never appear in the user's history.
+            if (HistoryPolicy.shouldRecord(info.url, privateTab, info.wasBlockedPage)) {
                 scope.launch {
-                    database.dao().addHistory(HistoryEntry(url = url, title = title.ifBlank { url }))
+                    database.dao().addHistory(
+                        HistoryEntry(url = info.url, title = info.title.ifBlank { info.url })
+                    )
                 }
             }
-            if (id == session.state.activeId) {
-                address = url
+            if (info.tabId == session.state.activeId) {
+                address = info.url
                 isLoading = false
             }
         }
