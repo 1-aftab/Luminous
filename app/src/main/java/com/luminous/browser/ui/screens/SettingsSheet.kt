@@ -13,14 +13,19 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.luminous.browser.data.BrowserSettings
+import com.luminous.browser.privacy.DnsProvider
 import com.luminous.browser.ui.components.ListRow
 import com.luminous.browser.ui.components.LuminousCard
 import com.luminous.browser.ui.components.SectionHeader
@@ -50,9 +55,13 @@ private val RowTextInset = Spacing.lg + 36.dp + Spacing.lg
 internal fun SettingsContent(
     settings: BrowserSettings,
     themeMode: ThemeMode,
+    dnsProvider: DnsProvider,
     bookmarkCount: Int,
     historyCount: Int,
     onThemeMode: (ThemeMode) -> Unit,
+    onDnsProvider: (DnsProvider) -> Unit,
+    onOpenDnsSettings: () -> Unit,
+    onCopyDnsHostname: () -> Unit,
     onAdBlocking: (Boolean) -> Unit,
     onTrackerBlocking: (Boolean) -> Unit,
     onDesktopMode: (Boolean) -> Unit,
@@ -85,14 +94,14 @@ internal fun SettingsContent(
         LuminousCard(contentPadding = PaddingValues(0.dp)) {
             SwitchRow(
                 title = "Ad blocking",
-                subtitle = "Filter known ad requests on device",
+                subtitle = "EasyList network and page-element filters",
                 checked = settings.adBlocking,
                 onChange = onAdBlocking
             )
             HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(start = RowTextInset))
             SwitchRow(
                 title = "Tracker protection",
-                subtitle = "Filter known analytics requests",
+                subtitle = "EasyPrivacy tracker filters",
                 checked = settings.trackerBlocking,
                 onChange = onTrackerBlocking
             )
@@ -123,10 +132,51 @@ internal fun SettingsContent(
         }
 
         Spacer(Modifier.height(Spacing.xl))
+        SectionHeader("DNS · DEVICE-WIDE")
+        LuminousCard(contentPadding = PaddingValues(0.dp)) {
+            DnsProvider.entries.forEachIndexed { index, provider ->
+                ListRow(
+                    title = provider.title,
+                    detail = "${provider.hostname} · ${provider.detail}",
+                    icon = Icons.Default.Dns,
+                    onClick = { onDnsProvider(provider) },
+                    trailing = {
+                        RadioButton(
+                            selected = dnsProvider == provider,
+                            onClick = { onDnsProvider(provider) }
+                        )
+                    },
+                    chevron = false
+                )
+                if (index < DnsProvider.entries.lastIndex) {
+                    HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(start = RowTextInset))
+                }
+            }
+        }
+        Spacer(Modifier.height(Spacing.sm))
+        Text(
+            text = "Selecting a provider here does not change DNS by itself. Android Private DNS is shared by other apps; copy this hostname and apply it in Android settings. A different resolver may help only with DNS-based blocks, not all network or regional restrictions.",
+            color = Muted,
+            style = LuminousFonts.caption
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        TonalButton(
+            text = "Copy ${dnsProvider.hostname}",
+            icon = Icons.Default.ContentCopy,
+            onClick = onCopyDnsHostname
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        TonalButton(
+            text = "Open Android Private DNS settings",
+            icon = Icons.Default.Settings,
+            onClick = onOpenDnsSettings
+        )
+
+        Spacer(Modifier.height(Spacing.xl))
         SectionHeader("VPN")
         LuminousCard {
             Text(
-                text = "VPN provider required. Luminous does not include VPN servers or claim to create an encrypted tunnel.",
+                text = "A VPN needs a real operator and an exit server. Luminous includes neither, so it cannot provide a free VPN on its own. You can install a provider's free-tier VPN app or self-host WireGuard on a spare device at home (requires setup and an internet-reachable endpoint, and uses your home connection as the exit). Free services may have limits and their own privacy policies; Luminous will not claim a tunnel is active unless one is actually connected.",
                 color = Muted,
                 style = LuminousFonts.caption
             )

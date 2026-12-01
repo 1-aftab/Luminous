@@ -61,7 +61,7 @@ internal fun PrivacyContent(
             Spacer(Modifier.height(Dimens.SPACE_XS.dp))
             Text("Protection runs locally on this device.", color = Paper, style = LuminousFonts.sectionTitle)
             Text(
-                "Counts reflect requests intercepted by the built-in filters",
+                "Counts are requests matched by enabled network filters; cosmetic rules do not count here.",
                 color = Muted,
                 style = LuminousFonts.rowDetail
             )
@@ -98,8 +98,8 @@ internal fun PrivacyContent(
 
         Spacer(Modifier.height(Spacing.lg))
         Text(
-            text = "Ruleset is a small built-in starter list; it is not automatically updated. " +
-                "Some ads or trackers may not be blocked.",
+            text = "EasyList and EasyPrivacy are cached on-device and refreshed over HTTPS when available. " +
+                "WebView cannot apply every filter-list feature; some ads or trackers may remain, and some sites may break.",
             color = Muted,
             style = LuminousFonts.caption
         )

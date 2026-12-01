@@ -37,7 +37,8 @@ internal const val DESKTOP_USER_AGENT =
  */
 internal class LatestPageCallbacks {
     @Volatile var blackTheme: Boolean = false
-    var shouldBlock: (String) -> Boolean = { false }
+    @Volatile var shouldBlock: (String, String?, Boolean, String?, String?) -> Boolean = { _, _, _, _, _ -> false }
+    @Volatile var cosmeticCssFor: (String) -> String = { "" }
     var onPageStarted: (Long) -> Unit = {}
     var onPageFinished: (PageFinishedInfo) -> Unit = {}
     var onHistoryChanged: (Long, String, String, Boolean, Boolean) -> Unit = { _, _, _, _, _ -> }
@@ -123,7 +124,15 @@ internal fun createPageHandle(
                     url = request.url?.toString(),
                     isForMainFrame = request.isForMainFrame,
                     method = request.method,
-                    shouldBlock = callbacks.shouldBlock
+                    shouldBlock = { url ->
+                        callbacks.shouldBlock(
+                            url,
+                            request.requestHeaders.entries.firstOrNull { it.key.equals("Referer", ignoreCase = true) }?.value,
+                            request.isForMainFrame,
+                            request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", ignoreCase = true) }?.value,
+                            request.requestHeaders.entries.firstOrNull { it.key.equals("Sec-Fetch-Dest", ignoreCase = true) }?.value
+                        )
+                    }
                 )
 
                 // Remember which document we substituted, so onPageFinished can report it as a
@@ -146,6 +155,18 @@ internal fun createPageHandle(
 
             override fun onPageFinished(view: WebView, url: String?) {
                 val finishedUrl = url ?: view.url.orEmpty()
+                val cosmeticHost = runCatching { Uri.parse(finishedUrl).host }.getOrNull()
+                val css = cosmeticHost?.let(callbacks.cosmeticCssFor).orEmpty()
+                if (css.isNotBlank()) {
+                    val cssLiteral = org.json.JSONObject.quote(css)
+                    view.evaluateJavascript(
+                        "(function(){var s=document.getElementById('luminous-filter-css');" +
+                            "if(!s){s=document.createElement('style');s.id='luminous-filter-css';" +
+                            "(document.head||document.documentElement).appendChild(s);}" +
+                            "s.textContent=$cssLiteral;})();",
+                        null
+                    )
+                }
                 val blockedUrl = blockedDocumentUrl.get()
                 callbacks.onPageFinished(
                     PageFinishedInfo(

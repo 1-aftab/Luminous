@@ -1,32 +1,49 @@
 package com.luminous.browser.privacy
 
-import android.net.Uri
+import android.content.Context
+import java.util.concurrent.atomic.AtomicInteger
 
-/** Small local starter ruleset. Blocking is device-side; no browsing requests are sent to a service. */
-class RequestBlocker {
-    private val adHosts = setOf(
-        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
-        "adnxs.com", "adform.net", "adsrvr.org", "taboola.com", "outbrain.com", "criteo.com",
-        "amazon-adsystem.com", "pubmatic.com", "rubiconproject.com", "openx.net", "adcolony.com"
-    )
-    private val trackerHosts = setOf(
-        "google-analytics.com", "googletagmanager.com", "connect.facebook.net", "facebook.net",
-        "hotjar.com", "mixpanel.com", "segment.io", "amplitude.com", "scorecardresearch.com",
-        "quantserve.com", "clarity.ms", "bat.bing.com", "newrelic.com", "nr-data.net"
-    )
+/**
+ * Request blocker used by the WebView interceptor.
+ *
+ * EasyList and EasyPrivacy are cached locally and refreshed over HTTPS at most once per day. A
+ * compact built-in fallback remains active when the device is offline or either subscription fails.
+ */
+class RequestBlocker(context: Context) {
+    private val engine = sharedEngine(context)
+    private val adCount = AtomicInteger(0)
+    private val trackerCount = AtomicInteger(0)
 
-    @Volatile var adsBlocked: Int = 0
-        private set
-    @Volatile var trackersBlocked: Int = 0
-        private set
+    val adsBlocked: Int get() = adCount.get()
+    val trackersBlocked: Int get() = trackerCount.get()
 
-    fun shouldBlock(url: String, adsEnabled: Boolean, trackersEnabled: Boolean, allowlistedHost: String? = null): Boolean {
-        val host = runCatching { Uri.parse(url).host?.lowercase()?.trimEnd('.') }.getOrNull() ?: return false
-        if (!host.contains('.') || allowlistedHost?.let { host == it || host.endsWith(".$it") } == true) return false
-        val ad = adsEnabled && adHosts.any { host == it || host.endsWith(".$it") }
-        val tracker = trackersEnabled && trackerHosts.any { host == it || host.endsWith(".$it") }
-        if (ad) adsBlocked++
-        else if (tracker) trackersBlocked++
-        return ad || tracker
+    internal suspend fun initializeAndUpdate() = engine.initializeAndUpdate()
+
+    fun shouldBlock(
+        url: String,
+        sourceUrl: String?,
+        isMainFrame: Boolean,
+        accept: String?,
+        destination: String?,
+        adsEnabled: Boolean,
+        trackersEnabled: Boolean,
+        allowlistedHost: String? = null
+    ): Boolean {
+        return when (engine.shouldBlock(url, sourceUrl, isMainFrame, adsEnabled, trackersEnabled, accept, destination, allowlistedHost)) {
+            BlockCategory.AD -> { adCount.incrementAndGet(); true }
+            BlockCategory.TRACKER -> { trackerCount.incrementAndGet(); true }
+            null -> false
+        }
+    }
+
+    fun cosmeticCssFor(host: String): String = engine.cosmeticCssFor(host)
+
+    companion object {
+        @Volatile private var processEngine: AdblockFilterEngine? = null
+
+        private fun sharedEngine(context: Context): AdblockFilterEngine =
+            processEngine ?: synchronized(this) {
+                processEngine ?: AdblockFilterEngine(context.applicationContext).also { processEngine = it }
+            }
     }
 }

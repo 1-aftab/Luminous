@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -50,6 +52,7 @@ import com.luminous.browser.data.BrowserDatabase
 import com.luminous.browser.data.BrowserPreferences
 import com.luminous.browser.data.BrowserSettings
 import com.luminous.browser.data.HistoryEntry
+import com.luminous.browser.privacy.DnsProvider
 import com.luminous.browser.privacy.HistoryPolicy
 import com.luminous.browser.privacy.RequestBlocker
 import com.luminous.browser.ui.browser.DESKTOP_USER_AGENT
@@ -92,7 +95,7 @@ class MainActivity : ComponentActivity() {
 
         val database = BrowserDatabase.get(this)
         val preferences = BrowserPreferences(this)
-        val blocker = RequestBlocker()
+        val blocker = RequestBlocker(applicationContext)
         val initialUrl = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
             ?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }.orEmpty()
         setContent {
@@ -161,6 +164,9 @@ private fun LuminousBrowser(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by preferences.settings.collectAsState(initial = initialSettings)
+    LaunchedEffect(blocker, settings.consentAccepted) {
+        if (settings.consentAccepted) blocker.initializeAndUpdate()
+    }
     val bookmarks by database.dao().bookmarks().collectAsState(initial = emptyList())
     val history by database.dao().history().collectAsState(initial = emptyList())
 
@@ -206,9 +212,18 @@ private fun LuminousBrowser(
     SideEffect {
         pageCallbacks.blackTheme = settings.themeMode.equals("Black", ignoreCase = true) ||
             settings.themeMode.equals("Dark", ignoreCase = true)
-        pageCallbacks.shouldBlock = { url ->
-            blocker.shouldBlock(url, settings.adBlocking, settings.trackerBlocking)
+        pageCallbacks.shouldBlock = { url, sourceUrl, isMainFrame, accept, destination ->
+            blocker.shouldBlock(
+                url = url,
+                sourceUrl = sourceUrl,
+                isMainFrame = isMainFrame,
+                accept = accept,
+                destination = destination,
+                adsEnabled = settings.adBlocking,
+                trackersEnabled = settings.trackerBlocking
+            )
         }
+        pageCallbacks.cosmeticCssFor = blocker::cosmeticCssFor
         pageCallbacks.onPageStarted = { id ->
             session.onPageStarted(id)
             if (id == session.state.activeId) isLoading = true
@@ -455,9 +470,26 @@ private fun LuminousBrowser(
                     SettingsContent(
                         settings = settings,
                         themeMode = ThemeMode.fromStored(settings.themeMode),
+                        dnsProvider = DnsProvider.fromId(settings.dnsProvider),
                         bookmarkCount = bookmarks.size,
                         historyCount = history.size,
                         onThemeMode = { mode -> scope.launch { preferences.setThemeMode(mode.stored) } },
+                        onDnsProvider = { provider -> scope.launch { preferences.setDnsProvider(provider.id) } },
+                        onOpenDnsSettings = {
+                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                Intent("android.settings.PRIVATE_DNS_SETTINGS")
+                            } else {
+                                Intent(Settings.ACTION_WIRELESS_SETTINGS)
+                            }
+                            runCatching { context.startActivity(intent) }
+                                .onFailure { Toast.makeText(context, "Open Android Network settings to configure Private DNS", Toast.LENGTH_LONG).show() }
+                        },
+                        onCopyDnsHostname = {
+                            val provider = DnsProvider.fromId(settings.dnsProvider)
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Private DNS hostname", provider.hostname))
+                            Toast.makeText(context, "${provider.hostname} copied", Toast.LENGTH_SHORT).show()
+                        },
                         onAdBlocking = { scope.launch { preferences.setAdBlocking(it) } },
                         onTrackerBlocking = { scope.launch { preferences.setTrackerBlocking(it) } },
                         onDesktopMode = { enabled ->

@@ -29,15 +29,15 @@ The responsive static documentation site is in [`docs/`](docs/index.html). To pu
 - Android System WebView for websites and DuckDuckGo, Google, Bing, or Brave Search for queries.
 - Multiple normal and private tabs; back/forward/reload, page find, share/copy address, and Android DownloadManager handoff.
 - Local bookmarks and non-private browsing history stored with Room; preferences stored with DataStore.
-- Optional on-device filtering for a small bundled set of ad/tracker domains.
+- On-device EasyList and EasyPrivacy network filtering, supported cosmetic CSS rules, local caching, and daily HTTPS refresh when available; Android WebView limitations mean it is not feature-equivalent to Brave.
 - TLS certificate errors are cancelled, mixed content is blocked, file/content access is disabled, Safe Browsing is enabled, and web permission prompts are denied by default.
-- About and Settings explain the implemented protections and the VPN-provider requirement; no VPN tunnel is bundled or claimed.
+- Settings lists five Android Private DNS-over-TLS providers and helps users copy a provider hostname and open Android's system settings; the selection is not applied automatically. No VPN tunnel is bundled or claimed.
 
 ## Privacy boundaries and limitations
 
 Luminous has no account, cloud sync, telemetry, or analytics service. Bookmarks, regular history, and preferences remain in app-local storage. Websites and the selected search provider still receive the network requests you send them.
 
-Private tabs are omitted from local history, but they are not isolated cookie profiles: Android WebView cookie storage is process-global and is cleared when crossing private-tab boundaries. This can sign you out of websites in regular tabs. The static filter list is a small starter set, not a complete or automatically updated blocker; it can miss trackers or break some site behavior. A VPN provider, tunnel, and servers are not included. These features do not make browsing anonymous or guarantee complete privacy.
+Private tabs are omitted from local history, but they are not isolated cookie profiles: Android WebView cookie storage is process-global and is cleared when crossing private-tab boundaries. This can sign you out of websites in regular tabs. Ad and tracker protection uses EasyList and EasyPrivacy network filters plus supported cosmetic CSS rules. Lists are cached locally and refreshed over HTTPS when available; the list host can see the device network address during updates, but Luminous does not send it browsing URLs. Android WebView cannot implement every filter-list feature, so coverage is not equivalent to Brave and may miss ads or break some sites. DNS choices in Settings configure Android's system-wide Private DNS manually; choosing a provider in Luminous alone does not change device DNS. DNS may help only when a restriction is DNS-based. A VPN provider, tunnel, and servers are not included. These features do not make browsing anonymous or guarantee complete privacy.
 
 Other limitations include no custom blocklists/allowlists, export/import, offline pages, reader mode, file upload controls, in-app website permission UI, or comprehensive tablet-specific navigation.
 
