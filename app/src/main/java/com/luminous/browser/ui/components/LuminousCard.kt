@@ -21,9 +21,9 @@ import com.luminous.browser.ui.theme.Selected
 import com.luminous.browser.ui.theme.Spacing
 
 /**
- * The one card surface: rounded corners, hairline border, optional gold-tinted selected state.
+ * The one card surface: rounded corners, hairline border, optional neutral selected state.
  *
- * [selected] switches the fill to the soft gold tint and the border to gold, so "which item is
+ * [selected] switches the fill to the neutral tint and the border to emphasis, so "which item is
  * active" reads at a glance in both themes. [elevated] adds a faint shadow, which only shows in
  * the light scheme — the dark scheme relies on the border alone.
  */

@@ -31,7 +31,7 @@ import com.luminous.browser.ui.theme.Raised
 /**
  * Wide secondary action: "New tab", "Private tab" and other quick actions.
  *
- * The default is a quiet raised pill with a gold glyph; [emphasised] fills with gold and an ink
+ * The default is a quiet raised pill with a neutral glyph; [emphasised] fills with a monochrome emphasis and a contrasting
  * label so the primary action in a row of pills is unmistakable.
  */
 @Composable

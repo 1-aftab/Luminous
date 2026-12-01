@@ -1,9 +1,4 @@
 <resources>
-    <!--
-      Launch theme only: Compose paints every pixel once attached. The window background and
-      system-bar colours match the Pearl light scheme so a light-mode device never flashes dark
-      before the first frame; SystemBarAppearance() then follows the in-app theme setting.
-    -->
     <style name="Theme.Luminous" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/luminous_window_background</item>

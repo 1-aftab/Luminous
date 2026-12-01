@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,7 +32,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,8 +58,7 @@ import com.luminous.browser.ui.browser.TabWebViewStore
 import com.luminous.browser.ui.browser.createPageHandle
 import com.luminous.browser.ui.components.LuminousSheet
 import com.luminous.browser.ui.screens.BookmarksContent
-import com.luminous.browser.ui.screens.BrowserBottomBar
-import com.luminous.browser.ui.screens.BrowserTopBar
+import com.luminous.browser.ui.screens.BrowserBottomDock
 import com.luminous.browser.ui.screens.EnginePickerDialog
 import com.luminous.browser.ui.screens.FindBar
 import com.luminous.browser.ui.screens.HistoryContent
@@ -89,8 +88,7 @@ class MainActivity : ComponentActivity() {
         val initialUrl = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
             ?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }.orEmpty()
         setContent {
-            // Appearance is collected here as well as in the browser so the chosen scheme wraps
-            // the consent screen and the tour, not just the browser itself.
+            // Appearance is collected before rendering so the consent screen uses the chosen theme.
             val settings by preferences.settings.collectAsState(initial = BrowserSettings())
             LuminousTheme(themeMode = ThemeMode.fromStored(settings.themeMode)) {
                 SystemBarAppearance()
@@ -101,8 +99,8 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Keeps the platform bars in step with the active scheme: icons go dark on pearl and light on
- * charcoal, and the bar backgrounds match the canvas so the first frame never flashes.
+ * Keeps the platform bars in step with the active scheme: icon contrast follows the selected
+ * black or white theme, and bar backgrounds match the canvas.
  */
 @Suppress("DEPRECATION")
 @Composable
@@ -157,8 +155,6 @@ private fun LuminousBrowser(
     var marked by remember { mutableStateOf(false) }
     var showEnginePicker by remember { mutableStateOf(false) }
     var findText by remember { mutableStateOf<String?>(null) }
-    var showTutorial by remember { mutableStateOf(false) }
-    var tutorialStep by remember { mutableIntStateOf(0) }
     val keyboard = LocalSoftwareKeyboardController.current
     val progress by animateFloatAsState(pageProgress, label = "progress")
     val secure = activeTab.url?.startsWith("https://") == true
@@ -186,6 +182,8 @@ private fun LuminousBrowser(
     }
 
     SideEffect {
+        pageCallbacks.blackTheme = settings.themeMode.equals("Black", ignoreCase = true) ||
+            settings.themeMode.equals("Dark", ignoreCase = true)
         pageCallbacks.shouldBlock = { url ->
             blocker.shouldBlock(url, settings.adBlocking, settings.trackerBlocking)
         }
@@ -308,68 +306,27 @@ private fun LuminousBrowser(
         }
     }
 
-    fun finishTutorial() {
-        showTutorial = false
-        tutorialStep = 0
-        scope.launch { preferences.setTutorialCompleted(true) }
-    }
 
     BackHandler(
         enabled = settings.consentAccepted &&
-            (showTutorial || overlay != Overlay.NONE || activeTab.canGoBack || !activeTab.showsStartPage)
+            (overlay != Overlay.NONE || activeTab.canGoBack || !activeTab.showsStartPage)
     ) {
         when {
-            showTutorial -> { showTutorial = false; tutorialStep = 0 }
             overlay != Overlay.NONE -> overlay = Overlay.NONE
             activeTab.canGoBack -> activeWebView?.goBack()
             else -> { session.navigateActive(null); address = "" }
         }
     }
 
-    if (!settings.consentAccepted) {
-        ConsentScreen(onContinue = {
-            scope.launch { preferences.setConsentAccepted(true) }
-            if (!settings.tutorialCompleted) showTutorial = true
-        })
-    } else if (showTutorial) {
-        TutorialScreen(
-            step = tutorialStep,
-            onNext = { if (tutorialStep < 3) tutorialStep += 1 else finishTutorial() },
-            onSkip = { finishTutorial() }
-        )
-    } else {
-        Box(Modifier.fillMaxSize().background(Ink).statusBarsPadding().navigationBarsPadding()) {
-            Column(Modifier.fillMaxSize()) {
-                BrowserTopBar(
-                    address = address,
-                    onAddressChange = { address = it },
-                    onSubmit = { openAddress(address) },
-                    onClear = { address = "" },
-                    secure = secure,
-                    privateMode = activeTab.privateTab,
-                    showsStartPage = activeTab.showsStartPage,
-                    marked = marked,
-                    onBookmarkToggle = { toggleBookmark() },
-                    tabCount = tabState.tabs.size,
-                    onTabs = { overlay = Overlay.TABS },
-                    onPrivacy = { overlay = Overlay.PRIVACY },
-                    onMenu = { overlay = Overlay.MORE },
-                    loading = isLoading,
-                    progress = progress
-                )
 
+    if (!settings.consentAccepted) {
+        ConsentScreen(onContinue = { scope.launch { preferences.setConsentAccepted(true) } })
+    } else {
+        Box(Modifier.fillMaxSize().background(Ink).statusBarsPadding().navigationBarsPadding().imePadding()) {
+            Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (activeTab.showsStartPage) {
-                        HomeScreen(
-                            privateMode = activeTab.privateTab,
-                            engineLabel = engineLabel(settings.searchEngine),
-                            bookmarkCount = bookmarks.size,
-                            historyCount = history.size,
-                            onSearch = { openAddress(it) },
-                            onEngine = { showEnginePicker = true },
-                            onBookmarks = { overlay = Overlay.BOOKMARKS },
-                            onHistory = { overlay = Overlay.HISTORY }
-                        )
+                        HomeScreen(privateMode = activeTab.privateTab)
                     } else {
                         TabWebViewHost(
                             store = store,
@@ -383,37 +340,26 @@ private fun LuminousBrowser(
                                 onValueChange = { findText = it },
                                 onFind = { activeWebView?.findAllAsync(it) },
                                 onClose = { activeWebView?.clearMatches(); findText = null },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(Spacing.md)
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.md)
                             )
                         }
                     }
                 }
-
-                if (!activeTab.showsStartPage) {
-                    BrowserBottomBar(
-                        canGoBack = activeTab.canGoBack,
-                        canGoForward = activeTab.canGoForward,
-                        loading = isLoading,
-                        onBack = { activeWebView?.goBack() },
-                        onForward = { activeWebView?.goForward() },
-                        onReloadStop = {
-                            if (isLoading) activeWebView?.stopLoading() else activeWebView?.reload()
-                        },
-                        onHome = {
-                            session.navigateActive(null)
-                            address = ""
-                        },
-                        onShare = {
-                            val share = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, activeTab.url.orEmpty())
-                            }
-                            context.startActivity(Intent.createChooser(share, "Share page"))
-                        }
-                    )
-                }
+                BrowserBottomDock(
+                    address = address,
+                    onAddressChange = { address = it },
+                    onSubmit = { openAddress(address) },
+                    onClear = { address = "" },
+                    secure = secure,
+                    privateMode = activeTab.privateTab,
+                    tabCount = tabState.tabs.size,
+                    loading = isLoading,
+                    progress = progress,
+                    onSettings = { overlay = Overlay.SETTINGS },
+                    onPrivacy = { overlay = Overlay.PRIVACY },
+                    onTabs = { overlay = Overlay.TABS },
+                    onMore = { overlay = Overlay.MORE }
+                )
             }
 
             if (showEnginePicker) {
@@ -512,6 +458,15 @@ private fun LuminousBrowser(
 
                 Overlay.MORE -> LuminousSheet(onDismiss = { overlay = Overlay.NONE }, title = "Menu") {
                     MoreContent(
+                        marked = marked,
+                        hasCurrentPage = activeTab.url != null,
+                        onBookmarkToggle = { toggleBookmark(); overlay = Overlay.NONE },
+                        canGoBack = activeTab.canGoBack,
+                        canGoForward = activeTab.canGoForward,
+                        loading = isLoading,
+                        onBack = { overlay = Overlay.NONE; activeWebView?.goBack() },
+                        onForward = { overlay = Overlay.NONE; activeWebView?.goForward() },
+                        onReloadStop = { overlay = Overlay.NONE; if (isLoading) activeWebView?.stopLoading() else activeWebView?.reload() },
                         onBookmarks = { overlay = Overlay.BOOKMARKS },
                         onHistory = { overlay = Overlay.HISTORY },
                         onFind = {
@@ -525,11 +480,6 @@ private fun LuminousBrowser(
                             overlay = Overlay.NONE
                         },
                         onSettings = { overlay = Overlay.SETTINGS },
-                        onTour = {
-                            overlay = Overlay.NONE
-                            tutorialStep = 0
-                            showTutorial = true
-                        },
                         onAbout = { overlay = Overlay.ABOUT }
                     )
                 }
@@ -538,11 +488,7 @@ private fun LuminousBrowser(
                     onDismiss = { overlay = Overlay.NONE },
                     title = "About Luminous"
                 ) {
-                    AboutContent(onTour = {
-                        overlay = Overlay.NONE
-                        tutorialStep = 0
-                        showTutorial = true
-                    })
+                    AboutContent()
                 }
 
                 Overlay.NONE -> Unit
@@ -586,9 +532,3 @@ private fun searchUrl(query: String, engine: String): String {
 
 /** A leading `scheme:` that is not a host:port. Dots are excluded on purpose. */
 private val NON_WEB_SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+\\-]*:")
-
-private fun engineLabel(engine: String) = when (engine) {
-    "DuckDuckGo" -> "DuckDuckGo"
-    "Brave Search" -> "Brave"
-    else -> engine
-}

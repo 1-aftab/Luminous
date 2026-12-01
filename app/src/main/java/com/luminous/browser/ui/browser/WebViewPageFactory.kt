@@ -36,6 +36,7 @@ internal const val DESKTOP_USER_AGENT =
  * therefore stay free of Compose state.
  */
 internal class LatestPageCallbacks {
+    @Volatile var blackTheme: Boolean = false
     var shouldBlock: (String) -> Boolean = { false }
     var onPageStarted: (Long) -> Unit = {}
     var onPageFinished: (PageFinishedInfo) -> Unit = {}
@@ -135,7 +136,7 @@ internal fun createPageHandle(
                 return when (outcome) {
                     is InterceptOutcome.Allow -> super.shouldInterceptRequest(view, request)
                     is InterceptOutcome.BlockSubresource -> blockedSubresourceResponse()
-                    is InterceptOutcome.BlockMainFrame -> blockedMainFrameResponse(outcome)
+                    is InterceptOutcome.BlockMainFrame -> blockedMainFrameResponse(outcome, callbacks.blackTheme)
                 }
             }
 
@@ -240,8 +241,11 @@ private fun blockedSubresourceResponse(): WebResourceResponse =
  * no scripts, no subresources, no navigation — so nothing is fetched from the blocked origin and
  * there is no redirect to loop on.
  */
-private fun blockedMainFrameResponse(outcome: InterceptOutcome.BlockMainFrame): WebResourceResponse {
-    val html = BlockedPage.html(outcome.url, outcome.host)
+private fun blockedMainFrameResponse(
+    outcome: InterceptOutcome.BlockMainFrame,
+    blackTheme: Boolean
+): WebResourceResponse {
+    val html = BlockedPage.html(outcome.url, outcome.host, blackTheme)
     return WebResourceResponse(
         "text/html",
         "utf-8",

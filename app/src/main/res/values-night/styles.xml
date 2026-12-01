@@ -1,12 +1,12 @@
 <resources>
-    <!-- Pearl & Gold — dark launch theme. Same structure as the light theme, charcoal canvas. -->
-    <style name="Theme.Luminous" parent="android:style/Theme.Material.NoActionBar">
+    <!-- The saved app theme is applied by Compose; use a neutral light launch surface before it loads. -->
+    <style name="Theme.Luminous" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/luminous_window_background</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">@color/luminous_window_background</item>
         <item name="android:navigationBarColor">@color/luminous_window_background</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:colorAccent">@color/luminous_accent</item>
     </style>

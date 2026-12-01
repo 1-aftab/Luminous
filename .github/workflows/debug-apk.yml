@@ -1,4 +1,4 @@
-name: Publish latest installable debug APK
+name: Publish latest installable Luminous APK
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
 # Multiple pushes may queue; each completed publication represents the newest
 # push that made it through the build, without racing over the rolling release.
 concurrency:
-  group: rolling-debug-apk
+  group: rolling-luminous-apk
   cancel-in-progress: false
 
 jobs:
   publish:
-    name: Build and publish debug APK
+    name: Build and publish installable APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -o pipefail
           gradle --no-daemon clean 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
-      - name: Run unit tests and build debug APK
+      - name: Run unit tests and build installable APK
         shell: bash
         run: |
           set -o pipefail
@@ -52,27 +52,27 @@ jobs:
           SOURCE_APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$SOURCE_APK"
           unzip -t "$SOURCE_APK" >/dev/null
-          cp "$SOURCE_APK" "$RUNNER_TEMP/Luminous-debug.apk"
-          (cd "$RUNNER_TEMP" && sha256sum Luminous-debug.apk > Luminous-debug.apk.sha256)
-      - name: Move rolling debug tag to this source commit
+          cp "$SOURCE_APK" "$RUNNER_TEMP/Luminous.apk"
+          (cd "$RUNNER_TEMP" && sha256sum Luminous.apk > Luminous.apk.sha256)
+      - name: Move rolling build tag to this source commit
         run: |
-          git tag --force debug-latest "$GITHUB_SHA"
-          git push origin refs/tags/debug-latest --force
-      - name: Create or refresh rolling debug pre-release
+          git tag --force luminous-latest "$GITHUB_SHA"
+          git push origin refs/tags/luminous-latest --force
+      - name: Create or refresh rolling build release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          NOTES="Automatically refreshed from commit ${GITHUB_SHA} on branch ${GITHUB_REF_NAME}. This is an installable Android debug build, not the unsigned production release. Android signs debug builds automatically. Because CI may use a different debug signing key on each run, uninstall an older debug build first if Android rejects an update."
-          if gh release view debug-latest >/dev/null 2>&1; then
-            gh release edit debug-latest --title "Latest installable debug APK" --notes "$NOTES" --prerelease
+          NOTES="Automatically refreshed from commit ${GITHUB_SHA} on branch ${GITHUB_REF_NAME}. This is an installable, automatically signed testing build, separate from the unsigned production release. The signing key may differ between builds, so uninstall an older testing build first if Android rejects an update."
+          if gh release view luminous-latest >/dev/null 2>&1; then
+            gh release edit luminous-latest --title "Latest installable Luminous build" --notes "$NOTES" --prerelease
           else
-            gh release create debug-latest --title "Latest installable debug APK" --notes "$NOTES" --prerelease
+            gh release create luminous-latest --title "Latest installable Luminous build" --notes "$NOTES" --prerelease
           fi
-          gh release upload debug-latest "$RUNNER_TEMP/Luminous-debug.apk" "$RUNNER_TEMP/Luminous-debug.apk.sha256" --clobber
+          gh release upload luminous-latest "$RUNNER_TEMP/Luminous.apk" "$RUNNER_TEMP/Luminous.apk.sha256" --clobber
       # Build outputs and APK copies are temporary. The APK is retained only as
       # a GitHub Release asset; no Actions artifacts or persistent caches used.
       - name: Remove temporary build outputs
         if: always()
-        run: rm -rf .gradle build app/build "$RUNNER_TEMP/gradle-build.log" "$RUNNER_TEMP/Luminous-debug.apk" "$RUNNER_TEMP/Luminous-debug.apk.sha256"
+        run: rm -rf .gradle build app/build "$RUNNER_TEMP/gradle-build.log" "$RUNNER_TEMP/Luminous.apk" "$RUNNER_TEMP/Luminous.apk.sha256"

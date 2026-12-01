@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Luminous is a minimal Android browser with clear privacy boundaries, local browsing data, and no accounts or analytics.">
+  <title>Luminous — a quieter way to browse</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav-wrap">
+    <nav class="nav container" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Luminous home"><span class="brand-mark" aria-hidden="true">L</span><span>LUMINOUS</span></a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <div class="nav-links" id="nav-links">
+        <a href="#about">About</a><a href="#privacy">Privacy</a><a href="#features">Features</a><a href="#faq">FAQ</a>
+        <a class="nav-download" href="https://github.com/1-aftab/Luminous/releases/tag/luminous-latest">Get the app <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero container" id="top">
+      <p class="eyebrow">A browser for Android</p>
+      <h1>Less noise.<br><span>More web.</span></h1>
+      <p class="hero-copy">Luminous keeps the browser out of your way. One search field, useful controls, and a plain explanation of what privacy can—and cannot—mean in a web browser.</p>
+      <div class="hero-actions">
+        <a class="button button-solid" href="https://github.com/1-aftab/Luminous/releases/tag/luminous-latest">Download latest build <span aria-hidden="true">↗</span></a>
+        <a class="button button-quiet" href="https://github.com/1-aftab/Luminous">View source <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="hero-note">Android · no account · browsing data kept on your device</p>
+      <div class="hero-rule" aria-hidden="true"><span></span></div>
+    </section>
+
+    <section class="section container" id="about">
+      <div class="section-heading"><p class="eyebrow">01 / About</p><h2>A small, focused browser.</h2></div>
+      <div class="section-body">
+        <p class="lead">Luminous is an open-source Android browser built around a simple idea: the browser should help you reach the page you asked for, then get out of the way.</p>
+        <p>It uses Android System WebView for websites, Jetpack Compose for the interface, Room for local bookmarks and browsing history, and DataStore for preferences. There are no Luminous accounts, cloud sync, or analytics service.</p>
+        <div class="facts">
+          <div><span class="fact-label">Platform</span><strong>Android 8.0 and newer</strong></div>
+          <div><span class="fact-label">Engine</span><strong>Android System WebView</strong></div>
+          <div><span class="fact-label">Search</span><strong>DuckDuckGo, Google, Bing, Brave</strong></div>
+          <div><span class="fact-label">Appearance</span><strong>Black or white</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="features">
+      <div class="container section-grid">
+        <div class="section-heading"><p class="eyebrow">02 / Features</p><h2>Essentials, not a dashboard.</h2></div>
+        <div class="feature-list">
+          <article><span class="feature-index">01</span><div><h3>Search and browse</h3><p>Use one bottom address field for a web address or a search. Choose the search provider in settings.</p></div></article>
+          <article><span class="feature-index">02</span><div><h3>Tabs, including private tabs</h3><p>Switch between pages, or open a private tab that is omitted from local browsing history.</p></div></article>
+          <article><span class="feature-index">03</span><div><h3>Local library</h3><p>Bookmarks and ordinary browsing history are stored locally. Clear browsing data from the app settings.</p></div></article>
+          <article><span class="feature-index">04</span><div><h3>Basic request filtering</h3><p>Optional on-device rules can block some known advertising and tracking requests. The bundled list is small.</p></div></article>
+          <article><span class="feature-index">05</span><div><h3>Safe defaults</h3><p>Certificate errors are not bypassed, mixed content is blocked, and website permission requests are denied by default.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="privacy">
+      <div class="section-heading"><p class="eyebrow">03 / Privacy, plainly</p><h2>What stays here.<br>What leaves your device.</h2></div>
+      <div class="section-body">
+        <div class="privacy-grid">
+          <article class="privacy-card"><span class="privacy-symbol" aria-hidden="true">↓</span><h3>Stored on device</h3><p>Bookmarks, regular browsing history, and browser settings stay in local app storage. Luminous does not upload them to an account or sync service.</p></article>
+          <article class="privacy-card"><span class="privacy-symbol" aria-hidden="true">↗</span><h3>Sent to websites</h3><p>When you open a website, your device connects to it. The site receives network information and requests needed to load the page. Your chosen search provider receives the searches you submit.</p></article>
+          <article class="privacy-card"><span class="privacy-symbol" aria-hidden="true">!</span><h3>Limits to know</h3><p>Private tabs do not create isolated cookie profiles. Android WebView cookie storage is shared; Luminous clears shared cookie and storage data at private-tab boundaries. This can sign you out of sites in regular tabs.</p></article>
+        </div>
+        <aside class="notice"><strong>No VPN is included.</strong><span>A VPN provider, tunnel, or server is not bundled. Luminous does not claim to hide your network address or encrypt traffic beyond the protections provided by HTTPS and your network.</span></aside>
+        <p class="fine-print">The built-in filter is a small static starter list, not a comprehensive or automatically updated tracker blocker. It can miss requests and may occasionally block something a site needs. Browsing protections are not a guarantee of anonymity or complete privacy.</p>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="download">
+      <div class="container download-panel">
+        <div><p class="eyebrow">04 / Try Luminous</p><h2>Install the latest build.</h2><p>The rolling APK is automatically signed for testing and updates as builds are published. If Android refuses an update because its signing key changed, uninstall the older testing build first. Installing a build this way may require allowing installs from your browser or file manager.</p><p class="fine-print">The testing build is separate from the production app. To distribute a final production release, download the unsigned release APK and sign it with your own private key. Keep using the same key for future updates.</p></div>
+        <div class="download-actions"><a class="button button-solid" href="https://github.com/1-aftab/Luminous/releases/tag/luminous-latest">Download APK <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/1-aftab/Luminous/releases">All releases <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/1-aftab/Luminous/releases/tag/v1.0.0">Production release <span aria-hidden="true">↗</span></a></div>
+      </div>
+    </section>
+
+    <section class="section container" id="faq">
+      <div class="section-heading"><p class="eyebrow">05 / FAQ</p><h2>Good to know.</h2></div>
+      <div class="section-body faq-list">
+        <details><summary>Does private mode make me anonymous?</summary><p>No. It keeps private-tab pages out of Luminous's local history, but websites and network providers can still see connections. Cookie storage is shared by Android WebView and is cleared when crossing private-tab boundaries; it is not an isolated profile.</p></details>
+        <details><summary>Does Luminous include an ad blocker or VPN?</summary><p>It includes a small local list for filtering some known ad and tracker requests. It is not comprehensive. There is no VPN provider or tunnel included.</p></details>
+        <details><summary>Why might a newer APK not install over an older one?</summary><p>Testing builds may be signed with different automatically generated keys on different CI runs. Android only accepts an in-place update when the signatures match. Uninstall the previous testing build, then install the new file. This removes that app's local data.</p></details>
+        <details><summary>Can I sign the production APK myself?</summary><p>Yes. The production release asset is deliberately unsigned. Sign it with your own key before installation and keep that key private and backed up. Use the same key for every update to that installation.</p></details>
+        <details><summary>Where can I report an issue or inspect the code?</summary><p>Use the <a href="https://github.com/1-aftab/Luminous/issues">GitHub issue tracker</a> for bugs and feature requests. The app source and build workflow are available in the <a href="https://github.com/1-aftab/Luminous">repository</a>.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="container footer-inner"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">L</span><span>LUMINOUS</span></a><p>Quiet by design. Honest about its limits.</p><a href="https://github.com/1-aftab/Luminous">Open source on GitHub ↗</a></div></footer>
+  <script>
+    const menu = document.querySelector('.menu-button');
+    const links = document.querySelector('.nav-links');
+    menu.addEventListener('click', () => {
+      const open = menu.getAttribute('aria-expanded') === 'true';
+      menu.setAttribute('aria-expanded', String(!open));
+      links.classList.toggle('is-open', !open);
+    });
+    links.addEventListener('click', event => {
+      if (event.target.closest('a')) {
+        menu.setAttribute('aria-expanded', 'false');
+        links.classList.remove('is-open');
+      }
+    });
+  </script>
+</body>
+</html>

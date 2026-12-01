@@ -40,7 +40,7 @@ import com.luminous.browser.ui.theme.Spacing
  * Single-choice selector drawn as one raised track with a sliding-looking highlighted segment.
  *
  * Used for the theme picker (Light / Dark / System) and any other small mutually exclusive
- * choice; the selected segment lifts to the card surface with a gold border and gold label, the
+ * choice; the selected segment lifts to the card surface with a neutral border and contrasting label, the
  * others stay quiet. Exposed to accessibility as a radio group.
  */
 @Composable

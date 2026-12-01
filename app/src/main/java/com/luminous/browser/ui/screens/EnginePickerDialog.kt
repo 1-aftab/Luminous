@@ -40,7 +40,7 @@ internal val SEARCH_ENGINES: List<String> = listOf("DuckDuckGo", "Google", "Bing
 
 /**
  * Search-engine picker. Each option shows an initial-letter tile (never a third-party logo),
- * the engine name and a gold check when selected.
+ * the engine name and a high-contrast check when selected.
  */
 @Composable
 internal fun EnginePickerDialog(
@@ -52,7 +52,7 @@ internal fun EnginePickerDialog(
         onDismissRequest = onDismiss,
         containerColor = Panel,
         shape = Radius.lg,
-        // Material tints elevated surfaces with the gold primary; the dialog stays a plain card.
+        // Material tints elevated surfaces with the primary; the dialog stays a plain card.
         tonalElevation = 0.dp,
         titleContentColor = Paper,
         textContentColor = Paper,
