@@ -14,7 +14,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.animateFloatAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -159,7 +159,7 @@ private fun LuminousBrowser(
     var findText by remember { mutableStateOf<String?>(null) }
     var showTutorial by remember { mutableStateOf(false) }
     var tutorialStep by remember { mutableIntStateOf(0) }
-    val keyboard = LocalSoftwareKeyboardController.current()
+    val keyboard = LocalSoftwareKeyboardController.current
     val progress by animateFloatAsState(pageProgress, label = "progress")
     val secure = activeTab.url?.startsWith("https://") == true
 
