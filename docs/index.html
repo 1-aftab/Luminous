@@ -55,8 +55,8 @@
           <article><span class="feature-index">01</span><div><h3>Search and browse</h3><p>Use one bottom address field for a web address or a search. Choose the search provider in settings.</p></div></article>
           <article><span class="feature-index">02</span><div><h3>Tabs, including private tabs</h3><p>Switch between pages, or open a private tab that is omitted from local browsing history.</p></div></article>
           <article><span class="feature-index">03</span><div><h3>Local library</h3><p>Bookmarks and ordinary browsing history are stored locally. Clear browsing data from the app settings.</p></div></article>
-          <article><span class="feature-index">04</span><div><h3>Basic request filtering</h3><p>Optional on-device rules can block some known advertising and tracking requests. The bundled list is small.</p></div></article>
-          <article><span class="feature-index">05</span><div><h3>Safe defaults</h3><p>Certificate errors are not bypassed, mixed content is blocked, and website permission requests are denied by default.</p></div></article>
+          <article><span class="feature-index">04</span><div><h3>Ad and tracker filtering</h3><p>Cached EasyList and EasyPrivacy network rules plus supported cosmetic filters run on device and refresh over HTTPS when available. Android WebView does not support every rule type.</p></div></article>
+          <article><span class="feature-index">05</span><div><h3>DNS choices and safe defaults</h3><p>Choose a DNS-over-TLS provider to configure Android Private DNS manually. Certificate errors are not bypassed, mixed content is blocked, and website permission requests are denied by default.</p></div></article>
         </div>
       </div>
     </section>
@@ -70,7 +70,7 @@
           <article class="privacy-card"><span class="privacy-symbol" aria-hidden="true">!</span><h3>Limits to know</h3><p>Private tabs do not create isolated cookie profiles. Android WebView cookie storage is shared; Luminous clears shared cookie and storage data at private-tab boundaries. This can sign you out of sites in regular tabs.</p></article>
         </div>
         <aside class="notice"><strong>No VPN is included.</strong><span>A VPN provider, tunnel, or server is not bundled. Luminous does not claim to hide your network address or encrypt traffic beyond the protections provided by HTTPS and your network.</span></aside>
-        <p class="fine-print">The built-in filter is a small static starter list, not a comprehensive or automatically updated tracker blocker. It can miss requests and may occasionally block something a site needs. Browsing protections are not a guarantee of anonymity or complete privacy.</p>
+        <p class="fine-print">Ad and tracker filtering uses EasyList and EasyPrivacy network rules plus supported cosmetic CSS rules. Lists are cached locally and refreshed over HTTPS when available; the list host can see your network address during updates, but Luminous does not send browsing URLs to it. Android WebView cannot implement every filter-list feature, so coverage is not equivalent to Brave and may miss requests or occasionally interfere with a site.</p>
       </div>
     </section>
 
@@ -85,7 +85,7 @@
       <div class="section-heading"><p class="eyebrow">05 / FAQ</p><h2>Good to know.</h2></div>
       <div class="section-body faq-list">
         <details><summary>Does private mode make me anonymous?</summary><p>No. It keeps private-tab pages out of Luminous's local history, but websites and network providers can still see connections. Cookie storage is shared by Android WebView and is cleared when crossing private-tab boundaries; it is not an isolated profile.</p></details>
-        <details><summary>Does Luminous include an ad blocker or VPN?</summary><p>It includes a small local list for filtering some known ad and tracker requests. It is not comprehensive. There is no VPN provider or tunnel included.</p></details>
+        <details><summary>Does Luminous include an ad blocker, DNS, or VPN?</summary><p>Luminous uses cached EasyList and EasyPrivacy network rules and applies supported cosmetic CSS filters in Android WebView. WebView does not support every filter-list feature, so this is not Brave-level coverage. The DNS picker helps you configure Android's system-wide Private DNS; selecting a provider in Luminous does not apply it automatically, and DNS only helps with DNS-based restrictions. No VPN provider, exit server, or tunnel is included.</p></details>
         <details><summary>Why might a newer APK not install over an older one?</summary><p>Testing builds may be signed with different automatically generated keys on different CI runs. Android only accepts an in-place update when the signatures match. Uninstall the previous testing build, then install the new file. This removes that app's local data.</p></details>
         <details><summary>Can I sign the production APK myself?</summary><p>Yes. The production release asset is deliberately unsigned. Sign it with your own key before installation and keep that key private and backed up. Use the same key for every update to that installation.</p></details>
         <details><summary>Where can I report an issue or inspect the code?</summary><p>Use the <a href="https://github.com/1-aftab/Luminous/issues">GitHub issue tracker</a> for bugs and feature requests. The app source and build workflow are available in the <a href="https://github.com/1-aftab/Luminous">repository</a>.</p></details>

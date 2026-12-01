@@ -15,6 +15,7 @@ data class BrowserSettings(
     val searchEngine: String = "DuckDuckGo",
     val desktopMode: Boolean = false,
     val themeMode: String = "White",
+    val dnsProvider: String = "cloudflare",
     val consentAccepted: Boolean = false,
 )
 
@@ -26,6 +27,7 @@ class BrowserPreferences(private val context: Context) {
             searchEngine = prefs[SEARCH_ENGINE] ?: "DuckDuckGo",
             desktopMode = prefs[DESKTOP_MODE] ?: false,
             themeMode = prefs[THEME_MODE] ?: "White",
+            dnsProvider = prefs[DNS_PROVIDER] ?: "cloudflare",
             consentAccepted = prefs[CONSENT_ACCEPTED] ?: false,
         )
     }
@@ -35,6 +37,7 @@ class BrowserPreferences(private val context: Context) {
     suspend fun setSearchEngine(engine: String) { context.browserDataStore.edit { it[SEARCH_ENGINE] = engine } }
     suspend fun setDesktopMode(enabled: Boolean) { context.browserDataStore.edit { it[DESKTOP_MODE] = enabled } }
     suspend fun setThemeMode(mode: String) { context.browserDataStore.edit { it[THEME_MODE] = mode } }
+    suspend fun setDnsProvider(providerId: String) { context.browserDataStore.edit { it[DNS_PROVIDER] = providerId } }
     suspend fun setConsentAccepted(accepted: Boolean) { context.browserDataStore.edit { it[CONSENT_ACCEPTED] = accepted } }
 
     companion object {
@@ -43,6 +46,7 @@ class BrowserPreferences(private val context: Context) {
         private val SEARCH_ENGINE = stringPreferencesKey("search_engine")
         private val DESKTOP_MODE = booleanPreferencesKey("desktop_mode")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val DNS_PROVIDER = stringPreferencesKey("dns_provider")
         private val CONSENT_ACCEPTED = booleanPreferencesKey("consent_accepted")
     }
 }

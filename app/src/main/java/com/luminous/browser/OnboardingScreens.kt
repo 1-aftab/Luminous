@@ -102,7 +102,7 @@ internal fun ConsentScreen(onContinue: () -> Unit) {
             HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(vertical = Spacing.lg))
             ConsentFact("02", "Your browser data stays local", "Bookmarks and regular history are stored on this device. Luminous has no account, cloud sync, or analytics service.")
             HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(vertical = Spacing.lg))
-            ConsentFact("03", "Protection has limits", "Ad and tracker filtering uses a small built-in list, not a complete or automatically updated blocklist. Private tabs are excluded from history; WebView cookie data is shared and cleared when entering or leaving them.")
+            ConsentFact("03", "Protection has limits", "Ad and tracker filters use EasyList and EasyPrivacy subscriptions, cached on this device and refreshed over HTTPS when available. The list host can see your network address during updates, but Luminous does not send it your browsing URLs. Android WebView cannot run every browser filter rule, so this is not Brave-level or guaranteed protection. Private tabs are excluded from history; WebView cookie data is shared and cleared when entering or leaving them.")
         }
         Spacer(Modifier.height(Spacing.xl))
         Row(
@@ -175,8 +175,9 @@ internal fun AboutContent() {
             AboutRow("Search", "DuckDuckGo, Google, Bing, or Brave Search")
             AboutRow("Local data", "Bookmarks and non-private history stay on this device")
             AboutRow("Network", "Websites and search providers receive the requests you send")
-            AboutRow("Protection", "Small built-in filter list; not a complete blocker")
-            AboutRow("VPN", "No provider or VPN tunnel is included", divider = false)
+            AboutRow("Protection", "EasyList + EasyPrivacy subscriptions; WebView limitations apply")
+            AboutRow("DNS", "Android Private DNS selection; applies device-wide")
+            AboutRow("VPN", "No provider, exit server, or VPN tunnel is included", divider = false)
         }
         Spacer(Modifier.height(Spacing.lg))
         Text(
