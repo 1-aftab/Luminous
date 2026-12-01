@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pearl & Gold — dark. Mirrors LuminousPalette.Dark; read before Compose attaches. -->
+    <color name="luminous_window_background">#141414</color>
+    <color name="luminous_accent">#D6A34F</color>
+</resources>

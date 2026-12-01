@@ -1,46 +1,83 @@
 package com.luminous.browser.ui.theme
 
 /**
- * Single source of truth for every colour in Luminous.
+ * Single source of truth for every colour in Luminous — the Pearl & Gold identity as two
+ * matched schemes that read as light and dark versions of the same product.
  *
- * Values are plain ARGB `Long` constants on purpose: they can be asserted by plain JVM unit
- * tests (contrast ratios, palette completeness) without Compose or an Android runtime, and the
- * same numbers can be consumed by a future Compose Multiplatform desktop target.
+ * Values are plain ARGB `Long`s on purpose: they can be asserted by plain JVM unit tests
+ * (contrast ratios, palette completeness) without Compose or an Android runtime.
  *
- * Phase 1 implements the dark scheme only. A light scheme is intentionally absent until the
- * appearance setting that uses it actually exists — no dead tokens.
+ * Role names describe what a colour does, not what it looks like:
+ *  - [background]  app canvas          - [surface]  cards, sheets, fields
+ *  - [raised]      secondary surface   - [line]     hairline borders and dividers
+ *  - [text]        primary text        - [muted]    secondary text
+ *  - [accent]      gold: fills, icons, indicators (never body text in the light scheme)
+ *  - [onAccent]    label on a gold fill
+ *  - [accentText]  text-safe gold. The bright accent is below AA on pearl, so light deepens it.
+ *  - [selected]    soft gold-tinted selected background, [onSelected] its label
+ *  - [shield]      protection / secure semantics   - [danger] destructive semantics
+ *  - [scrim]       dims the app behind a sheet
  */
+internal data class LuminousScheme(
+    val name: String,
+    val background: Long,
+    val surface: Long,
+    val raised: Long,
+    val line: Long,
+    val text: Long,
+    val muted: Long,
+    val accent: Long,
+    val onAccent: Long,
+    val accentText: Long,
+    val selected: Long,
+    val onSelected: Long,
+    val shield: Long,
+    val danger: Long,
+    val scrim: Long
+)
+
 internal object LuminousPalette {
 
-    /** App background. Deep graphite, not pure black. */
-    const val INK: Long = 0xFF0C0E0D
+    /** Pearl & Gold — light. Warm pearl canvas, white cards, deep gold for text. */
+    val Light = LuminousScheme(
+        name = "light",
+        background = 0xFFF5F3EE,
+        surface = 0xFFFFFFFF,
+        raised = 0xFFE6E1D7,
+        line = 0xFFD8D2C6,
+        text = 0xFF20232B,
+        muted = 0xFF68645D,
+        accent = 0xFFC58A32,
+        onAccent = 0xFF20232B,
+        accentText = 0xFF855613,
+        selected = 0xFFF3E9D8,
+        onSelected = 0xFF3F2E12,
+        shield = 0xFF276A4D,
+        danger = 0xFFB3261E,
+        scrim = 0x52000000
+    )
 
-    /** Charcoal surface: sheets, the address field, cards. */
-    const val PANEL: Long = 0xFF131715
+    /** Pearl & Gold — dark. Charcoal canvas, graphite cards, warm gold accent. */
+    val Dark = LuminousScheme(
+        name = "dark",
+        background = 0xFF141414,
+        surface = 0xFF202020,
+        raised = 0xFF2B2925,
+        line = 0xFF3A3833,
+        text = 0xFFF5F3EE,
+        muted = 0xFFB9B3A8,
+        accent = 0xFFD6A34F,
+        onAccent = 0xFF141414,
+        accentText = 0xFFD6A34F,
+        selected = 0xFF372F20,
+        onSelected = 0xFFF5F3EE,
+        shield = 0xFF8FD3B0,
+        danger = 0xFFE59A8A,
+        scrim = 0x7A000000
+    )
 
-    /** Raised surface: rows, pills, stat tiles, pressed states. */
-    const val RAISED: Long = 0xFF1A201D
-
-    /** Hairline borders and dividers. Never used for text. */
-    const val LINE: Long = 0xFF2B322E
-
-    /** Secondary text. Meets WCAG AA on every surface above. */
-    const val MUTED: Long = 0xFF929A95
-
-    /** Primary text. */
-    const val PAPER: Long = 0xFFE9EDE9
-
-    /** The single accent: warm amber. Used for state and emphasis, never decoration. */
-    const val AMBER: Long = 0xFFD3B47B
-
-    /** Protection / secure-connection semantics. */
-    const val SHIELD: Long = 0xFF83CDAA
-
-    /** Destructive semantics. */
-    const val DANGER: Long = 0xFFD08A7A
-
-    /** Modal scrim (48% black). */
-    const val SCRIM: Long = 0x7A000000
+    /** Both schemes, for tests that must hold in either theme. */
+    val schemes: List<LuminousScheme> = listOf(Light, Dark)
 }
 
 /**
