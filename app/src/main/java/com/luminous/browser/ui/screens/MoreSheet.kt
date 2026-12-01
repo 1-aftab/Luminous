@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.luminous.browser.ui.components.ListRow
 import com.luminous.browser.ui.components.LuminousCard
+import androidx.compose.ui.unit.dp
 import com.luminous.browser.ui.theme.Dimens
 import com.luminous.browser.ui.theme.Line
 import com.luminous.browser.ui.theme.Spacing

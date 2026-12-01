@@ -29,6 +29,7 @@ import com.luminous.browser.ui.components.SegmentedOptions
 import com.luminous.browser.ui.components.SwitchRow
 import com.luminous.browser.ui.components.TonalButton
 import com.luminous.browser.ui.components.Tone
+import androidx.compose.ui.unit.dp
 import com.luminous.browser.ui.theme.Dimens
 import com.luminous.browser.ui.theme.Line
 import com.luminous.browser.ui.theme.LuminousFonts
