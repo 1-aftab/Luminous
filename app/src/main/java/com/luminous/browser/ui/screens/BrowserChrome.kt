@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -20,7 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
@@ -164,5 +169,40 @@ private fun AddressField(
         } else {
             IconAction(Icons.Default.ArrowForward, "Go", size = 38.dp, tint = foreground, onClick = onSubmit)
         }
+    }
+}
+
+/** Compact inline search for the current page, shown above the persistent bottom dock. */
+@Composable
+internal fun FindBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onFind: (String) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier.clip(Radius.md).background(Panel).border(Dimens.HAIRLINE.dp, Line, Radius.md)
+            .padding(start = Spacing.md, end = Spacing.xs, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.FindInPage, contentDescription = null, tint = Muted, modifier = Modifier.size(Dimens.ICON_MD.dp))
+        Spacer(Modifier.width(Spacing.sm))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.widthIn(min = 110.dp, max = 200.dp),
+            singleLine = true,
+            textStyle = TextStyle(color = Paper, fontSize = 13.sp, lineHeight = 18.sp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onFind(value) }),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+            decorationBox = { inner ->
+                if (value.isEmpty()) Text("Find in page", color = Muted, style = LuminousFonts.rowDetail)
+                inner()
+            }
+        )
+        IconAction(Icons.Default.Search, "Find", size = 36.dp, onClick = { onFind(value) })
+        IconAction(Icons.Default.Close, "Close find", size = 36.dp, onClick = onClose)
     }
 }
