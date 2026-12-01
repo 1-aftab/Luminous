@@ -1,6 +1,13 @@
 <resources>
-    <!-- The saved app theme is applied by Compose; use a neutral light launch surface before it loads. -->
-    <style name="Theme.Luminous" parent="android:style/Theme.Material.Light.NoActionBar">
+    <!-- The saved app theme is applied after preferences load; the launch screen is intentionally neutral. -->
+    <style name="Theme.Luminous" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/luminous_window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_luminous</item>
+        <item name="postSplashScreenTheme">@style/Theme.Luminous.App</item>
+        <item name="android:windowBackground">@color/luminous_window_background</item>
+    </style>
+
+    <style name="Theme.Luminous.App" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/luminous_window_background</item>
         <item name="android:windowLightStatusBar">true</item>
