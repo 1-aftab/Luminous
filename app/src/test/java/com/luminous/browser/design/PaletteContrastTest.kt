@@ -9,8 +9,8 @@ import org.junit.Test
 
 /**
  * The design system's colour contract, checked with real WCAG 2.1 maths instead of eyeballing a
- * screenshot — for both the Pearl (light) and the charcoal (dark) scheme, so neither theme can
- * regress on its own.
+ * screenshot — for both the white and black monochrome schemes, so neither theme can regress
+ * on its own.
  *
  * Text colours must reach at least 4.5:1 on every surface they are allowed on (AA for normal
  * text). Borders are deliberately excluded from text use and are asserted to stay below 3:1 so
@@ -40,7 +40,7 @@ class PaletteContrastTest {
 
     @Test
     fun thereAreExactlyTwoMatchedSchemes() {
-        assertEquals(listOf("light", "dark"), LuminousPalette.schemes.map { it.name })
+        assertEquals(listOf("white", "black"), LuminousPalette.schemes.map { it.name })
         assertEquals(2, LuminousPalette.schemes.size)
     }
 
@@ -72,7 +72,7 @@ class PaletteContrastTest {
 
     @Test
     fun buttonLabelIsReadableOnTheAccentFill_inBothThemes() {
-        // Primary buttons fill with gold and draw an ink label.
+        // Primary buttons use the neutral emphasis fill and a contrasting label.
         LuminousPalette.schemes.forEach { scheme ->
             val ratio = LuminousContrast.ratio(scheme.onAccent, scheme.accent)
             assertTrue(
@@ -83,16 +83,16 @@ class PaletteContrastTest {
     }
 
     @Test
-    fun brightAccentIsNotBodyTextInTheLightScheme_soAccentTextExists() {
-        // The specified light accent (#C58A32) is below AA on pearl. That is exactly why the light
-        // scheme carries a deeper, text-safe gold — and why screens must use it for labels.
-        val light = LuminousPalette.Light
-        assertTrue(LuminousContrast.ratio(light.accent, light.surface) < 4.5)
-        assertTrue(LuminousContrast.ratio(light.accentText, light.surface) >= 4.5)
-        assertTrue("light accent text must differ from the fill accent", light.accentText != light.accent)
-        // In the dark scheme the bright gold already passes, so both roles are the same colour.
-        val dark = LuminousPalette.Dark
-        assertEquals(dark.accent, dark.accentText)
+    fun monochromeAccentRolesContainOnlyNeutralChannels() {
+        LuminousPalette.schemes.forEach { scheme ->
+            listOf(scheme.accent, scheme.accentText, scheme.shield, scheme.danger).forEach { color ->
+                val red = (color shr 16) and 0xFF
+                val green = (color shr 8) and 0xFF
+                val blue = color and 0xFF
+                assertEquals("[${scheme.name}] color $color is not grayscale", red, green)
+                assertEquals("[${scheme.name}] color $color is not grayscale", green, blue)
+            }
+        }
     }
 
     @Test
@@ -166,7 +166,7 @@ class PaletteContrastTest {
     }
 
     @Test
-    fun lightAndDarkSchemesAreIndeedLightAndDark() {
+    fun whiteAndBlackSchemesAreIndeedLightAndDark() {
         assertTrue(LuminousContrast.relativeLuminance(LuminousPalette.Light.background) > 0.5)
         assertTrue(LuminousContrast.relativeLuminance(LuminousPalette.Dark.background) < 0.05)
         assertTrue(LuminousContrast.relativeLuminance(LuminousPalette.Light.text) < 0.05)

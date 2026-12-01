@@ -41,6 +41,18 @@ class BlockedPageTest {
     }
 
     @Test
+    fun pageUsesTheSelectedMonochromeTheme() {
+        val white = BlockedPage.html("https://ads.example/", "ads.example", blackTheme = false)
+        val black = BlockedPage.html("https://ads.example/", "ads.example", blackTheme = true)
+        assertTrue(white.contains("color-scheme:light"))
+        assertTrue(white.contains("background:#FFFFFF"))
+        assertTrue(black.contains("color-scheme:dark"))
+        assertTrue(black.contains("background:#000000"))
+        assertFalse(white.contains("#D3B47B"))
+        assertFalse(black.contains("#D3B47B"))
+    }
+
+    @Test
     fun pageIsSelfContainedWithADeclaredCsp() {
         assertTrue(page.contains("default-src 'none'"))
         assertTrue(page.contains("style-src 'unsafe-inline'"))

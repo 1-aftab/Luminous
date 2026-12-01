@@ -33,7 +33,7 @@ import com.luminous.browser.ui.theme.Spacing
  * full width rather than the 48 dp thumb.
  *
  * Every protection switch states what it actually does in [subtitle] — no switch in Luminous is
- * allowed to imply a guarantee the engine cannot keep. The switch is gold when on, so there is
+ * allowed to imply a guarantee the engine cannot keep. The switch uses neutral contrast when on, so there is
  * exactly one accent in the UI.
  */
 @Composable

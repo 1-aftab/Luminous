@@ -9,11 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
@@ -42,7 +41,7 @@ import com.luminous.browser.ui.theme.ThemeMode
 private val RowTextInset = Spacing.lg + 36.dp + Spacing.lg
 
 /**
- * Settings, grouped: Appearance, Privacy, Browser, VPN.
+ * Settings, grouped by appearance, privacy and browser options.
  *
  * The entries are the existing ones plus the theme selector, which persists through the same
  * DataStore preferences as every other setting.
@@ -70,7 +69,7 @@ internal fun SettingsContent(
         SectionHeader("APPEARANCE")
         LuminousCard {
             Text("Theme", color = Paper, style = LuminousFonts.sectionTitle)
-            Text("Applies to every screen. System follows your phone's dark mode.", color = Muted, style = LuminousFonts.rowDetail)
+            Text("Choose a black or white interface.", color = Muted, style = LuminousFonts.rowDetail)
             Spacer(Modifier.height(Spacing.md))
             SegmentedOptions(
                 options = ThemeMode.entries,
@@ -135,14 +134,9 @@ internal fun SettingsContent(
     }
 }
 
-private fun modeLabel(mode: ThemeMode): String = when (mode) {
-    ThemeMode.LIGHT -> "Light"
-    ThemeMode.DARK -> "Dark"
-    ThemeMode.SYSTEM -> "System"
-}
+private fun modeLabel(mode: ThemeMode): String = mode.stored
 
 private fun modeIcon(mode: ThemeMode): ImageVector = when (mode) {
-    ThemeMode.LIGHT -> Icons.Default.LightMode
-    ThemeMode.DARK -> Icons.Default.DarkMode
-    ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+    ThemeMode.WHITE -> Icons.Default.LightMode
+    ThemeMode.BLACK -> Icons.Default.DarkMode
 }

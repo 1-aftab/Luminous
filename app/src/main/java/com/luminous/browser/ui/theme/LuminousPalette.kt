@@ -1,8 +1,7 @@
 package com.luminous.browser.ui.theme
 
 /**
- * Single source of truth for every colour in Luminous — the Pearl & Gold identity as two
- * matched schemes that read as light and dark versions of the same product.
+ * Single source of truth for neutral colour roles in the white and black themes.
  *
  * Values are plain ARGB `Long`s on purpose: they can be asserted by plain JVM unit tests
  * (contrast ratios, palette completeness) without Compose or an Android runtime.
@@ -11,10 +10,10 @@ package com.luminous.browser.ui.theme
  *  - [background]  app canvas          - [surface]  cards, sheets, fields
  *  - [raised]      secondary surface   - [line]     hairline borders and dividers
  *  - [text]        primary text        - [muted]    secondary text
- *  - [accent]      gold: fills, icons, indicators (never body text in the light scheme)
- *  - [onAccent]    label on a gold fill
- *  - [accentText]  text-safe gold. The bright accent is below AA on pearl, so light deepens it.
- *  - [selected]    soft gold-tinted selected background, [onSelected] its label
+ *  - [accent]      monochrome emphasis for fills, icons and indicators
+ *  - [onAccent]    label on an emphasis fill
+ *  - [accentText]  accessible neutral emphasis for labels
+ *  - [selected]    subtle selected background, [onSelected] its label
  *  - [shield]      protection / secure semantics   - [danger] destructive semantics
  *  - [scrim]       dims the app behind a sheet
  */
@@ -38,41 +37,41 @@ internal data class LuminousScheme(
 
 internal object LuminousPalette {
 
-    /** Pearl & Gold — light. Warm pearl canvas, white cards, deep gold for text. */
+    /** White theme: neutral canvas, white surfaces, charcoal controls. */
     val Light = LuminousScheme(
-        name = "light",
-        background = 0xFFF5F3EE,
-        surface = 0xFFFFFFFF,
-        raised = 0xFFE6E1D7,
-        line = 0xFFD8D2C6,
-        text = 0xFF20232B,
-        muted = 0xFF68645D,
-        accent = 0xFFC58A32,
-        onAccent = 0xFF20232B,
-        accentText = 0xFF855613,
-        selected = 0xFFF3E9D8,
-        onSelected = 0xFF3F2E12,
-        shield = 0xFF276A4D,
-        danger = 0xFFB3261E,
+        name = "white",
+        background = 0xFFFFFFFF,
+        surface = 0xFFF7F7F7,
+        raised = 0xFFEDEDED,
+        line = 0xFFD6D6D6,
+        text = 0xFF111111,
+        muted = 0xFF686868,
+        accent = 0xFF171717,
+        onAccent = 0xFFFFFFFF,
+        accentText = 0xFF222222,
+        selected = 0xFFE6E6E6,
+        onSelected = 0xFF151515,
+        shield = 0xFF4A4A4A,
+        danger = 0xFF555555,
         scrim = 0x52000000
     )
 
-    /** Pearl & Gold — dark. Charcoal canvas, graphite cards, warm gold accent. */
+    /** Black theme: deep black canvas, quiet graphite surfaces, white controls. */
     val Dark = LuminousScheme(
-        name = "dark",
-        background = 0xFF141414,
-        surface = 0xFF202020,
-        raised = 0xFF2B2925,
-        line = 0xFF3A3833,
-        text = 0xFFF5F3EE,
-        muted = 0xFFB9B3A8,
-        accent = 0xFFD6A34F,
-        onAccent = 0xFF141414,
-        accentText = 0xFFD6A34F,
-        selected = 0xFF372F20,
-        onSelected = 0xFFF5F3EE,
-        shield = 0xFF8FD3B0,
-        danger = 0xFFE59A8A,
+        name = "black",
+        background = 0xFF000000,
+        surface = 0xFF111111,
+        raised = 0xFF1B1B1B,
+        line = 0xFF343434,
+        text = 0xFFF5F5F5,
+        muted = 0xFFADADAD,
+        accent = 0xFFF1F1F1,
+        onAccent = 0xFF050505,
+        accentText = 0xFFE8E8E8,
+        selected = 0xFF292929,
+        onSelected = 0xFFF5F5F5,
+        shield = 0xFFC8C8C8,
+        danger = 0xFFD0D0D0,
         scrim = 0x7A000000
     )
 

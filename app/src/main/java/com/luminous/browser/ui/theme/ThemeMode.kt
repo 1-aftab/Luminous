@@ -1,18 +1,15 @@
 package com.luminous.browser.ui.theme
 
-/**
- * The user's appearance preference.
- *
- * Stored in DataStore as [stored] so the persisted value stays readable and forward-compatible;
- * anything unknown (including a future value read by an older build) resolves to [SYSTEM].
- */
+/** Explicit monochrome appearance choices persisted in DataStore. */
 internal enum class ThemeMode(val stored: String) {
-    LIGHT("Light"),
-    DARK("Dark"),
-    SYSTEM("System");
+    WHITE("White"),
+    BLACK("Black");
 
     companion object {
-        fun fromStored(value: String?): ThemeMode =
-            entries.firstOrNull { it.stored == value } ?: SYSTEM
+        fun fromStored(value: String?): ThemeMode = when (value?.lowercase()) {
+            "white", "light" -> WHITE
+            "black", "dark" -> BLACK
+            else -> WHITE
+        }
     }
 }

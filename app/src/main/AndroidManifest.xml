@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_luminous"
+        android:icon="@mipmap/ic_launcher"
         android:label="Luminous"
         android:theme="@style/Theme.Luminous"
         android:usesCleartextTraffic="false"

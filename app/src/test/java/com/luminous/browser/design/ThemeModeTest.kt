@@ -15,15 +15,15 @@ class ThemeModeTest {
     }
 
     @Test
-    fun unknownOrMissingValuesFallBackToSystem() {
-        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromStored(null))
-        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromStored(""))
-        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromStored("Sepia"))
-        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromStored("light"))
+    fun unknownOrMissingValuesFallBackToWhite() {
+        assertEquals(ThemeMode.WHITE, ThemeMode.fromStored(null))
+        assertEquals(ThemeMode.WHITE, ThemeMode.fromStored(""))
+        assertEquals(ThemeMode.WHITE, ThemeMode.fromStored("Sepia"))
+        assertEquals(ThemeMode.WHITE, ThemeMode.fromStored("light"))
     }
 
     @Test
     fun storedNamesMatchThePersistedVocabulary() {
-        assertEquals(listOf("Light", "Dark", "System"), ThemeMode.entries.map { it.stored })
+        assertEquals(listOf("White", "Black"), ThemeMode.entries.map { it.stored })
     }
 }

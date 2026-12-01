@@ -7,6 +7,10 @@ plugins {
 
 val taggedVersionName = if (System.getenv("GITHUB_REF_TYPE") == "tag") {
     System.getenv("GITHUB_REF_NAME")?.removePrefix("v")
+        ?.substringBefore('-')
+        ?.split('.')
+        ?.take(2)
+        ?.joinToString(".")
 } else null
 val ciVersionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.coerceAtLeast(1) ?: 1
 
@@ -19,7 +23,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = ciVersionCode
-        versionName = taggedVersionName?.takeIf { it.isNotBlank() } ?: "1.0.0"
+        versionName = taggedVersionName?.takeIf { it.isNotBlank() } ?: "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
@@ -29,7 +33,7 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
-        debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" }
+        debug { applicationIdSuffix = ".debug" }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

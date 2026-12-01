@@ -34,7 +34,7 @@ import com.luminous.browser.ui.theme.Radius
 import com.luminous.browser.ui.theme.Raised
 import com.luminous.browser.ui.theme.Spacing
 
-/** The single emphasised action on a screen. Gold fill, ink-coloured label. */
+/** The single emphasised action on a screen. Monochrome emphasis fill and contrasting label. */
 @Composable
 internal fun PrimaryButton(
     text: String,
@@ -66,7 +66,7 @@ internal fun PrimaryButton(
     }
 }
 
-/** Quiet, compact action used inside sheets and tours: hairline outline, gold label. */
+/** Quiet, compact action used inside sheets: hairline outline and neutral label. */
 @Composable
 internal fun SecondaryButton(
     text: String,

@@ -1,6 +1,5 @@
 package com.luminous.browser.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +25,7 @@ import androidx.compose.ui.unit.sp
 
 private fun colour(argb: Long) = Color(argb)
 
-private val PearlLightScheme: ColorScheme = lightColorScheme(
+private val WhiteScheme: ColorScheme = lightColorScheme(
     primary = colour(LuminousPalette.Light.accent),
     onPrimary = colour(LuminousPalette.Light.onAccent),
     primaryContainer = colour(LuminousPalette.Light.selected),
@@ -34,8 +33,8 @@ private val PearlLightScheme: ColorScheme = lightColorScheme(
     inversePrimary = colour(LuminousPalette.Dark.accentText),
     secondary = colour(LuminousPalette.Light.shield),
     onSecondary = colour(LuminousPalette.Light.surface),
-    secondaryContainer = colour(0xFFDCEFE6),
-    onSecondaryContainer = colour(0xFF1C4A35),
+    secondaryContainer = colour(0xFFE8E8E8),
+    onSecondaryContainer = colour(0xFF202020),
     tertiary = colour(LuminousPalette.Light.accentText),
     onTertiary = colour(LuminousPalette.Light.surface),
     tertiaryContainer = colour(LuminousPalette.Light.selected),
@@ -51,21 +50,21 @@ private val PearlLightScheme: ColorScheme = lightColorScheme(
     inverseOnSurface = colour(LuminousPalette.Light.background),
     error = colour(LuminousPalette.Light.danger),
     onError = colour(LuminousPalette.Light.surface),
-    errorContainer = colour(0xFFF9DEDC),
-    onErrorContainer = colour(0xFF410E0B),
+    errorContainer = colour(0xFFE8E8E8),
+    onErrorContainer = colour(0xFF202020),
     outline = colour(LuminousPalette.Light.line),
     outlineVariant = colour(LuminousPalette.Light.line),
     scrim = colour(LuminousPalette.Light.scrim),
     surfaceBright = colour(LuminousPalette.Light.surface),
     surfaceContainerLowest = colour(LuminousPalette.Light.surface),
     surfaceContainerLow = colour(LuminousPalette.Light.background),
-    surfaceContainer = colour(0xFFEDE9E1),
+    surfaceContainer = colour(0xFFF0F0F0),
     surfaceContainerHigh = colour(LuminousPalette.Light.raised),
     surfaceContainerHighest = colour(LuminousPalette.Light.raised),
-    surfaceDim = colour(0xFFDED9CF)
+    surfaceDim = colour(0xFFE2E2E2)
 )
 
-private val PearlDarkScheme: ColorScheme = darkColorScheme(
+private val BlackScheme: ColorScheme = darkColorScheme(
     primary = colour(LuminousPalette.Dark.accent),
     onPrimary = colour(LuminousPalette.Dark.onAccent),
     primaryContainer = colour(LuminousPalette.Dark.selected),
@@ -73,8 +72,8 @@ private val PearlDarkScheme: ColorScheme = darkColorScheme(
     inversePrimary = colour(LuminousPalette.Light.accentText),
     secondary = colour(LuminousPalette.Dark.shield),
     onSecondary = colour(LuminousPalette.Dark.background),
-    secondaryContainer = colour(0xFF1E3A2D),
-    onSecondaryContainer = colour(0xFFBFEBD4),
+    secondaryContainer = colour(0xFF292929),
+    onSecondaryContainer = colour(0xFFE5E5E5),
     tertiary = colour(LuminousPalette.Dark.accentText),
     onTertiary = colour(LuminousPalette.Dark.background),
     tertiaryContainer = colour(LuminousPalette.Dark.selected),
@@ -90,8 +89,8 @@ private val PearlDarkScheme: ColorScheme = darkColorScheme(
     inverseOnSurface = colour(LuminousPalette.Light.background),
     error = colour(LuminousPalette.Dark.danger),
     onError = colour(LuminousPalette.Dark.background),
-    errorContainer = colour(0xFF4A2320),
-    onErrorContainer = colour(0xFFF6C4B8),
+    errorContainer = colour(0xFF292929),
+    onErrorContainer = colour(0xFFE5E5E5),
     outline = colour(LuminousPalette.Dark.line),
     outlineVariant = colour(LuminousPalette.Dark.line),
     scrim = colour(LuminousPalette.Dark.scrim),
@@ -139,17 +138,17 @@ internal object LuminousFonts {
 
     /** Home hero and onboarding headlines. */
     val display = TextStyle(
-        fontSize = 36.sp,
-        lineHeight = 42.sp,
-        fontWeight = FontWeight.Light,
-        letterSpacing = (-1.0).sp
+        fontFamily = FontFamily.Default,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
+        fontWeight = FontWeight.Normal
     )
 
     val title = TextStyle(
+        fontFamily = FontFamily.Default,
         fontSize = 21.sp,
         lineHeight = 27.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.2).sp
+        fontWeight = FontWeight.SemiBold
     )
 
     val sectionTitle = TextStyle(
@@ -218,11 +217,11 @@ internal object LuminousFonts {
         letterSpacing = 2.2.sp
     )
 
-    /** The brand mark's serif "L". */
+    /** Brand mark fallback text style. */
     val brandMark = TextStyle(
         fontSize = 18.sp,
         lineHeight = 18.sp,
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium
     )
 }
@@ -287,7 +286,7 @@ internal val Paper: Color
     @ReadOnlyComposable
     get() = MaterialTheme.colorScheme.onBackground
 
-/** The gold accent: fills, icons, indicators. Not for text in the light scheme — see [AmberText]. */
+/** Monochrome emphasis for controls, fills and indicators. */
 internal val Amber: Color
     @Composable
     @ReadOnlyComposable
@@ -299,13 +298,13 @@ internal val OnAmber: Color
     @ReadOnlyComposable
     get() = MaterialTheme.colorScheme.onPrimary
 
-/** Text-safe gold for labels, links and highlighted copy. */
+/** Neutral emphasis color for labels and highlighted controls. */
 internal val AmberText: Color
     @Composable
     @ReadOnlyComposable
     get() = MaterialTheme.colorScheme.tertiary
 
-/** Soft gold-tinted background for selected states. */
+/** Soft neutral background for selected states. */
 internal val Selected: Color
     @Composable
     @ReadOnlyComposable
@@ -344,20 +343,16 @@ internal val Scrim: Color
 /**
  * Wraps the app so Material 3 surfaces, switches and dialogs inherit the Luminous identity.
  *
- * [themeMode] picks the Pearl & Gold scheme: explicitly, or by following the system's dark mode.
+ * [themeMode] selects the explicit black or white monochrome scheme.
  */
 @Composable
 internal fun LuminousTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.WHITE,
     content: @Composable () -> Unit
 ) {
-    val dark = when (themeMode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
+    val dark = themeMode == ThemeMode.BLACK
     MaterialTheme(
-        colorScheme = if (dark) PearlDarkScheme else PearlLightScheme,
+        colorScheme = if (dark) BlackScheme else WhiteScheme,
         typography = MaterialTypography,
         shapes = MaterialShapes,
         content = content

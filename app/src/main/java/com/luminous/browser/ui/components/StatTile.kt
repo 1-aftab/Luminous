@@ -30,7 +30,7 @@ import com.luminous.browser.ui.theme.Spacing
  * A single number with a label. The value must always come from a real engine decision —
  * this component never formats, invents or extrapolates a statistic.
  *
- * Draw the tile inside a [LuminousCard]; the number is ink, the glyph gold on a soft tint.
+ * Draw the tile inside a [LuminousCard]; the number is ink, the glyph monochrome on a soft neutral tint.
  */
 @Composable
 internal fun StatTile(

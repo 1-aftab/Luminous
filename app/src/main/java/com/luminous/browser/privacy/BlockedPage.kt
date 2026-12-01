@@ -19,28 +19,34 @@ internal object BlockedPage {
 
     private const val MAX_DISPLAY_LENGTH = 120
 
-    fun html(url: String, host: String): String {
+    fun html(url: String, host: String, blackTheme: Boolean = false): String {
         val shown = displayTarget(url, host)
-        val label = if (host.isBlank()) "Blocked address" else "Blocked address"
+        val label = "Blocked address"
+        val background = if (blackTheme) "#000000" else "#FFFFFF"
+        val surface = if (blackTheme) "#111111" else "#F7F7F7"
+        val border = if (blackTheme) "#343434" else "#D6D6D6"
+        val text = if (blackTheme) "#F5F5F5" else "#111111"
+        val muted = if (blackTheme) "#ADADAD" else "#686868"
+        val quiet = if (blackTheme) "#888888" else "#777777"
         return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>$TITLE</title>
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:${if (blackTheme) "dark" else "light"}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0C0E0D;color:#E9EDE9;font:14px/1.55 -apple-system,Roboto,system-ui,sans-serif;padding:24px}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:$background;color:$text;font:14px/1.55 -apple-system,Roboto,system-ui,sans-serif;padding:24px}
 main{width:100%;max-width:430px}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:30px}
-.mark{width:30px;height:30px;border:1px solid rgba(211,180,123,.6);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#D3B47B;font-family:Georgia,serif;font-size:18px}
+.mark{width:30px;height:30px;border:1px solid $border;border-radius:8px;display:flex;align-items:center;justify-content:center;color:$text;font-size:16px;font-weight:600}
 .name{font-size:11px;font-weight:600;letter-spacing:2.1px}
-.eyebrow{color:#D3B47B;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
-h1{margin:12px 0 14px;font-size:26px;font-weight:300;line-height:1.25}
-p{margin:0 0 14px;color:#929A95}
-.target{margin:18px 0;padding:12px 14px;border:1px solid #2B322E;border-radius:12px;background:#131715;word-break:break-all;font-size:12px;color:#E9EDE9}
-.target span{display:block;margin-bottom:6px;color:#929A95;font-size:10px;letter-spacing:1.4px;text-transform:uppercase}
-.foot{margin-top:26px;font-size:11px;color:#7C847F}
+.eyebrow{color:$muted;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+h1{margin:12px 0 14px;font-size:26px;font-weight:400;line-height:1.25}
+p{margin:0 0 14px;color:$muted}
+.target{margin:18px 0;padding:12px 14px;border:1px solid $border;border-radius:12px;background:$surface;word-break:break-all;font-size:12px;color:$text}
+.target span{display:block;margin-bottom:6px;color:$muted;font-size:10px;letter-spacing:1.4px;text-transform:uppercase}
+.foot{margin-top:26px;font-size:11px;color:$quiet}
 </style></head><body><main>
 <div class="brand"><div class="mark">L</div><div class="name">LUMINOUS</div></div>
 <div class="eyebrow">Protection active</div>
