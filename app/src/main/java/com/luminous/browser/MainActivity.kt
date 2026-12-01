@@ -477,7 +477,7 @@ private fun LuminousBrowser(
                         onDnsProvider = { provider -> scope.launch { preferences.setDnsProvider(provider.id) } },
                         onOpenDnsSettings = {
                             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                                Intent(Settings.ACTION_PRIVATE_DNS_SETTINGS)
+                                Intent("android.settings.PRIVATE_DNS_SETTINGS")
                             } else {
                                 Intent(Settings.ACTION_WIRELESS_SETTINGS)
                             }
