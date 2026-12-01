@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -80,19 +81,39 @@ import java.net.URLEncoder
 private enum class Overlay { NONE, TABS, BOOKMARKS, HISTORY, PRIVACY, SETTINGS, ABOUT, MORE }
 
 class MainActivity : ComponentActivity() {
+    private var preferencesLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Keep Android's launch screen visible until saved consent and appearance have been read.
+        // Otherwise the default white/unaccepted state is briefly rendered on every cold start.
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splashScreen.setKeepOnScreenCondition { !preferencesLoaded }
+
         val database = BrowserDatabase.get(this)
         val preferences = BrowserPreferences(this)
         val blocker = RequestBlocker()
         val initialUrl = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
             ?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }.orEmpty()
         setContent {
-            // Appearance is collected before rendering so the consent screen uses the chosen theme.
-            val settings by preferences.settings.collectAsState(initial = BrowserSettings())
-            LuminousTheme(themeMode = ThemeMode.fromStored(settings.themeMode)) {
-                SystemBarAppearance()
-                LuminousBrowser(database, preferences, blocker, initialUrl)
+            var settings by remember { mutableStateOf<BrowserSettings?>(null) }
+            LaunchedEffect(preferences) {
+                preferences.settings.collect { settings = it }
+            }
+            // Release the launch screen only after the saved state has been composed, so the first
+            // app frame already has the correct theme and consent screen.
+            SideEffect { preferencesLoaded = settings != null }
+
+            val loadedSettings = settings
+            if (loadedSettings == null) {
+                LuminousTheme(themeMode = ThemeMode.WHITE) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                }
+            } else {
+                LuminousTheme(themeMode = ThemeMode.fromStored(loadedSettings.themeMode)) {
+                    SystemBarAppearance()
+                    LuminousBrowser(database, preferences, blocker, initialUrl, loadedSettings)
+                }
             }
         }
     }
@@ -134,11 +155,12 @@ private fun LuminousBrowser(
     database: BrowserDatabase,
     preferences: BrowserPreferences,
     blocker: RequestBlocker,
-    initialUrl: String
+    initialUrl: String,
+    initialSettings: BrowserSettings
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val settings by preferences.settings.collectAsState(initial = BrowserSettings())
+    val settings by preferences.settings.collectAsState(initial = initialSettings)
     val bookmarks by database.dao().bookmarks().collectAsState(initial = emptyList())
     val history by database.dao().history().collectAsState(initial = emptyList())
 
