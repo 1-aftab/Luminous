@@ -52,6 +52,8 @@ internal fun EnginePickerDialog(
         onDismissRequest = onDismiss,
         containerColor = Panel,
         shape = Radius.lg,
+        // Material tints elevated surfaces with the gold primary; the dialog stays a plain card.
+        tonalElevation = 0.dp,
         titleContentColor = Paper,
         textContentColor = Paper,
         title = { Text("Search engine", style = LuminousFonts.title) },
