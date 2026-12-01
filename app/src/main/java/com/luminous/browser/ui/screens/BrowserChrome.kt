@@ -183,7 +183,7 @@ internal fun FindBar(
 ) {
     Row(
         modifier.clip(Radius.md).background(Panel).border(Dimens.HAIRLINE.dp, Line, Radius.md)
-            .padding(start = Spacing.md, end = Spacing.xs, vertical = Spacing.xs),
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Default.FindInPage, contentDescription = null, tint = Muted, modifier = Modifier.size(Dimens.ICON_MD.dp))
