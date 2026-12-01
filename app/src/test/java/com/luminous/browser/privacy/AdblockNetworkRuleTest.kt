@@ -47,7 +47,7 @@ class AdblockNetworkRuleTest {
 
     @Test
     fun unsupportedTransformRulesAreSkippedInsteadOfMisapplied() {
-        assertTrue(NetworkRule.parse("||example.test^$script") != null)
+        assertTrue(NetworkRule.parse("||example.test^\$script") != null)
         assertTrue(NetworkRule.parse("||example.test^\$script,redirect=empty") == null)
         assertTrue(NetworkRule.parse("||example.test^\$removeparam=utm_source") == null)
     }
