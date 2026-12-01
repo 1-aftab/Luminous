@@ -49,7 +49,7 @@ internal object LuminousPalette {
         accent = 0xFF171717,
         onAccent = 0xFFFFFFFF,
         accentText = 0xFF222222,
-        selected = 0xFFE8E8E8,
+        selected = 0xFFE6E6E6,
         onSelected = 0xFF151515,
         shield = 0xFF4A4A4A,
         danger = 0xFF555555,
