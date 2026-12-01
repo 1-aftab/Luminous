@@ -31,7 +31,7 @@ class DesignTokenTest {
     fun radiusScaleIncreasesAndIsUnique() {
         val radii = listOf(
             Dimens.RADIUS_XS, Dimens.RADIUS_SM, Dimens.RADIUS_MD,
-            Dimens.RADIUS_LG, Dimens.RADIUS_SHEET
+            Dimens.RADIUS_LG, Dimens.RADIUS_XL, Dimens.RADIUS_SHEET
         )
         assertEquals(radii.sorted(), radii)
         assertEquals(radii.distinct(), radii)
@@ -47,23 +47,34 @@ class DesignTokenTest {
             Dimens.ICON_BUTTON_SIZE in 40..Dimens.TOUCH_TARGET_MIN
         )
         assertTrue("pills must be comfortably tappable", Dimens.CONTROL_HEIGHT >= 44)
+        assertTrue("the address field must be comfortably tappable", Dimens.ADDRESS_FIELD_HEIGHT >= 44)
     }
 
     @Test
     fun iconsStaySmallerThanTheirContainers() {
         assertTrue(Dimens.ICON_SM < Dimens.ICON_MD)
-        assertTrue(Dimens.ICON_MD < Dimens.ICON_BUTTON_SIZE)
+        assertTrue(Dimens.ICON_MD < Dimens.ICON_LG)
+        assertTrue(Dimens.ICON_LG <= Dimens.ICON_BUTTON_SIZE)
     }
 
     @Test
     fun motionStaysLightweight() {
         assertTrue(Dimens.MOTION_FAST < Dimens.MOTION_STANDARD)
-        assertTrue("animations must stay under 300 ms", Dimens.MOTION_STANDARD <= 300)
+        assertTrue(Dimens.MOTION_STANDARD <= Dimens.MOTION_SHEET)
+        assertTrue("animations must stay under 300 ms", Dimens.MOTION_SHEET <= 300)
         assertTrue(Dimens.MOTION_FAST >= 100)
     }
 
     @Test
-    fun hairlinesAreOnePixelDp() {
+    fun hairlinesAndShadowsStaySubtle() {
         assertEquals(1, Dimens.HAIRLINE)
+        assertTrue("card elevation is a hint, not a drop shadow", Dimens.ELEVATION_CARD <= 2)
+        assertTrue("floating elevation is reserved for toolbars", Dimens.ELEVATION_FLOATING <= 8)
+    }
+
+    @Test
+    fun tabletWidthCeilingsAreSanelyBounded() {
+        assertTrue(Dimens.SHEET_MAX_WIDTH >= 480 && Dimens.SHEET_MAX_WIDTH <= 720)
+        assertEquals(Dimens.SHEET_MAX_WIDTH, Dimens.CONTENT_MAX_WIDTH)
     }
 }
