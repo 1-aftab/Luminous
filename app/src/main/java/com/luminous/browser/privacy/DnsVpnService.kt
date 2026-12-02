@@ -343,7 +343,7 @@ private object DnsOverHttps {
                     val colon = line.indexOf(':')
                     if (colon > 0) headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
                 }
-                when {
+                return when {
                     headers["transfer-encoding"]?.contains("chunked", true) == true -> readChunked(input)
                     headers["content-length"] != null -> readFixed(input, headers.getValue("content-length").toInt())
                     else -> readToEnd(input)
