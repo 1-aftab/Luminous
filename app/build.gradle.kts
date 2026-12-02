@@ -17,7 +17,6 @@ val ciVersionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.coerceAtL
 android {
     namespace = "com.luminous.browser"
     compileSdk = 36
-
     defaultConfig {
         applicationId = "com.luminous.browser"
         minSdk = 26
@@ -45,6 +44,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":adblock-client"))
     val composeBom = platform("androidx.compose:compose-bom:2025.10.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)

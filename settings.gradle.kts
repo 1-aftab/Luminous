@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Luminous"
-include(":app")
+include(":app", ":adblock-client")

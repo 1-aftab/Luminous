@@ -102,7 +102,7 @@ internal fun ConsentScreen(onContinue: () -> Unit) {
             HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(vertical = Spacing.lg))
             ConsentFact("02", "Your browser data stays local", "Bookmarks and regular history are stored on this device. Luminous has no account, cloud sync, or analytics service.")
             HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(vertical = Spacing.lg))
-            ConsentFact("03", "Protection has limits", "Ad and tracker filters use EasyList and EasyPrivacy subscriptions, cached on this device and refreshed over HTTPS when available. The list host can see your network address during updates, but Luminous does not send it your browsing URLs. Android WebView cannot run every browser filter rule, so this is not Brave-level or guaranteed protection. Private tabs are excluded from history; WebView cookie data is shared and cleared when entering or leaving them.")
+            ConsentFact("03", "Protection has limits", "Ad and tracker filters use a Brave-derived engine with EasyList, Fanboy's Annoyance, and EasyPrivacy subscriptions, cached on this device and refreshed over HTTPS when available. The list host can see your network address during updates, but Luminous does not send it your browsing URLs. WebView lacks some Brave capabilities, so filtering is not equivalent or guaranteed. If you enable Luminous DNS, Android shows a VPN indicator and the selected DNS resolver receives your domain lookups; only Luminous DNS is routed, not website traffic. Private tabs are excluded from history; WebView cookie data is shared and cleared when entering or leaving them.")
         }
         Spacer(Modifier.height(Spacing.xl))
         Row(
@@ -175,9 +175,9 @@ internal fun AboutContent() {
             AboutRow("Search", "DuckDuckGo, Google, Bing, or Brave Search")
             AboutRow("Local data", "Bookmarks and non-private history stay on this device")
             AboutRow("Network", "Websites and search providers receive the requests you send")
-            AboutRow("Protection", "EasyList + EasyPrivacy subscriptions; WebView limitations apply")
-            AboutRow("DNS", "Android Private DNS selection; applies device-wide")
-            AboutRow("VPN", "No provider, exit server, or VPN tunnel is included", divider = false)
+            AboutRow("Protection", "Brave-derived filter engine; WebView limitations apply")
+            AboutRow("DNS", "Optional DNS-over-HTTPS for Luminous only")
+            AboutRow("VPN", "DNS-only VPN; not a full traffic tunnel", divider = false)
         }
         Spacer(Modifier.height(Spacing.lg))
         Text(

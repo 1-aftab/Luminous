@@ -98,8 +98,8 @@ internal fun PrivacyContent(
 
         Spacer(Modifier.height(Spacing.lg))
         Text(
-            text = "EasyList and EasyPrivacy are cached on-device and refreshed over HTTPS when available. " +
-                "WebView cannot apply every filter-list feature; some ads or trackers may remain, and some sites may break.",
+            text = "EasyList, Fanboy's Annoyance, and EasyPrivacy use a Brave-derived native filter engine, are cached on-device, and refresh over HTTPS when available. " +
+                "WebView cannot apply every filter-list feature; some ads or trackers may remain, and some sites may break. Optional Luminous DNS uses a DNS-only VPN and sends domain lookups to the selected resolver; it does not hide your IP or tunnel website traffic.",
             color = Muted,
             style = LuminousFonts.caption
         )
