@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.net.VpnService
 import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
@@ -16,6 +17,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -53,6 +57,7 @@ import com.luminous.browser.data.BrowserPreferences
 import com.luminous.browser.data.BrowserSettings
 import com.luminous.browser.data.HistoryEntry
 import com.luminous.browser.privacy.DnsProvider
+import com.luminous.browser.privacy.DnsVpnService
 import com.luminous.browser.privacy.HistoryPolicy
 import com.luminous.browser.privacy.RequestBlocker
 import com.luminous.browser.ui.browser.DESKTOP_USER_AGENT
@@ -164,6 +169,33 @@ private fun LuminousBrowser(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by preferences.settings.collectAsState(initial = initialSettings)
+    var pendingDnsVpnConsent by remember { mutableStateOf(false) }
+    val dnsVpnPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (pendingDnsVpnConsent) {
+            pendingDnsVpnConsent = false
+            if (result.resultCode == Activity.RESULT_OK) {
+                scope.launch { preferences.setDnsVpnEnabled(true) }
+            } else {
+                Toast.makeText(context, "DNS VPN permission was not granted", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    LaunchedEffect(settings.dnsVpnEnabled, settings.dnsProvider) {
+        if (settings.dnsVpnEnabled) {
+            val serviceIntent = Intent(context, DnsVpnService::class.java)
+                .setAction(DnsVpnService.ACTION_START)
+                .putExtra(DnsVpnService.EXTRA_PROVIDER, settings.dnsProvider)
+            runCatching { ContextCompat.startForegroundService(context, serviceIntent) }
+                .onFailure {
+                    scope.launch { preferences.setDnsVpnEnabled(false) }
+                    Toast.makeText(context, "Could not start Luminous DNS", Toast.LENGTH_LONG).show()
+                }
+        } else {
+            context.stopService(Intent(context, DnsVpnService::class.java))
+        }
+    }
     LaunchedEffect(blocker, settings.consentAccepted) {
         if (settings.consentAccepted) blocker.initializeAndUpdate()
     }
@@ -471,10 +503,24 @@ private fun LuminousBrowser(
                         settings = settings,
                         themeMode = ThemeMode.fromStored(settings.themeMode),
                         dnsProvider = DnsProvider.fromId(settings.dnsProvider),
+                        dnsVpnEnabled = settings.dnsVpnEnabled,
                         bookmarkCount = bookmarks.size,
                         historyCount = history.size,
                         onThemeMode = { mode -> scope.launch { preferences.setThemeMode(mode.stored) } },
                         onDnsProvider = { provider -> scope.launch { preferences.setDnsProvider(provider.id) } },
+                        onDnsVpnEnabled = { enabled ->
+                            if (!enabled) {
+                                scope.launch { preferences.setDnsVpnEnabled(false) }
+                            } else {
+                                val prepareIntent = VpnService.prepare(context)
+                                if (prepareIntent == null) {
+                                    scope.launch { preferences.setDnsVpnEnabled(true) }
+                                } else {
+                                    pendingDnsVpnConsent = true
+                                    dnsVpnPermissionLauncher.launch(prepareIntent)
+                                }
+                            }
+                        },
                         onOpenDnsSettings = {
                             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                                 Intent("android.settings.PRIVATE_DNS_SETTINGS")

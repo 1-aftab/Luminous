@@ -22,6 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Android SDK tools
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK and CMake for native filter engine
+        run: sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Install Gradle without a persistent cache
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -60,4 +64,4 @@ jobs:
         run: gh release upload "$GITHUB_REF_NAME" "$RELEASE_APK" "$RELEASE_APK.sha256" --clobber
       - name: Remove temporary build outputs
         if: always()
-        run: rm -rf .gradle build app/build "$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk" "$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk.sha256"
+        run: rm -rf .gradle build app/build adblock-client/build "$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk" "$RUNNER_TEMP/Luminous-${GITHUB_REF_NAME}-unsigned.apk.sha256"

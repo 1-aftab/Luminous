@@ -16,6 +16,7 @@ data class BrowserSettings(
     val desktopMode: Boolean = false,
     val themeMode: String = "White",
     val dnsProvider: String = "cloudflare",
+    val dnsVpnEnabled: Boolean = false,
     val consentAccepted: Boolean = false,
 )
 
@@ -28,6 +29,7 @@ class BrowserPreferences(private val context: Context) {
             desktopMode = prefs[DESKTOP_MODE] ?: false,
             themeMode = prefs[THEME_MODE] ?: "White",
             dnsProvider = prefs[DNS_PROVIDER] ?: "cloudflare",
+            dnsVpnEnabled = prefs[DNS_VPN_ENABLED] ?: false,
             consentAccepted = prefs[CONSENT_ACCEPTED] ?: false,
         )
     }
@@ -38,6 +40,7 @@ class BrowserPreferences(private val context: Context) {
     suspend fun setDesktopMode(enabled: Boolean) { context.browserDataStore.edit { it[DESKTOP_MODE] = enabled } }
     suspend fun setThemeMode(mode: String) { context.browserDataStore.edit { it[THEME_MODE] = mode } }
     suspend fun setDnsProvider(providerId: String) { context.browserDataStore.edit { it[DNS_PROVIDER] = providerId } }
+    suspend fun setDnsVpnEnabled(enabled: Boolean) { context.browserDataStore.edit { it[DNS_VPN_ENABLED] = enabled } }
     suspend fun setConsentAccepted(accepted: Boolean) { context.browserDataStore.edit { it[CONSENT_ACCEPTED] = accepted } }
 
     companion object {
@@ -47,6 +50,7 @@ class BrowserPreferences(private val context: Context) {
         private val DESKTOP_MODE = booleanPreferencesKey("desktop_mode")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val DNS_PROVIDER = stringPreferencesKey("dns_provider")
+        private val DNS_VPN_ENABLED = booleanPreferencesKey("dns_vpn_enabled")
         private val CONSENT_ACCEPTED = booleanPreferencesKey("consent_accepted")
     }
 }

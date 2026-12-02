@@ -56,10 +56,12 @@ internal fun SettingsContent(
     settings: BrowserSettings,
     themeMode: ThemeMode,
     dnsProvider: DnsProvider,
+    dnsVpnEnabled: Boolean,
     bookmarkCount: Int,
     historyCount: Int,
     onThemeMode: (ThemeMode) -> Unit,
     onDnsProvider: (DnsProvider) -> Unit,
+    onDnsVpnEnabled: (Boolean) -> Unit,
     onOpenDnsSettings: () -> Unit,
     onCopyDnsHostname: () -> Unit,
     onAdBlocking: (Boolean) -> Unit,
@@ -94,7 +96,7 @@ internal fun SettingsContent(
         LuminousCard(contentPadding = PaddingValues(0.dp)) {
             SwitchRow(
                 title = "Ad blocking",
-                subtitle = "EasyList network and page-element filters",
+                subtitle = "EasyList + annoyance network and page-element filters",
                 checked = settings.adBlocking,
                 onChange = onAdBlocking
             )
@@ -132,12 +134,12 @@ internal fun SettingsContent(
         }
 
         Spacer(Modifier.height(Spacing.xl))
-        SectionHeader("DNS · DEVICE-WIDE")
+        SectionHeader("DNS · LUMINOUS ONLY")
         LuminousCard(contentPadding = PaddingValues(0.dp)) {
             DnsProvider.entries.forEachIndexed { index, provider ->
                 ListRow(
                     title = provider.title,
-                    detail = "${provider.hostname} · ${provider.detail}",
+                    detail = "${provider.dohHost} · ${provider.detail}",
                     icon = Icons.Default.Dns,
                     onClick = { onDnsProvider(provider) },
                     trailing = {
@@ -152,16 +154,23 @@ internal fun SettingsContent(
                     HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(start = RowTextInset))
                 }
             }
+            HorizontalDivider(color = Line, thickness = Dimens.HAIRLINE.dp, modifier = Modifier.padding(start = RowTextInset))
+            SwitchRow(
+                title = "Use selected DNS in Luminous",
+                subtitle = if (dnsVpnEnabled) "Active · DNS requests are sent to ${dnsProvider.title} over HTTPS" else "Connects after Android's VPN permission prompt",
+                checked = dnsVpnEnabled,
+                onChange = onDnsVpnEnabled
+            )
         }
         Spacer(Modifier.height(Spacing.sm))
         Text(
-            text = "Selecting a provider here does not change DNS by itself. Android Private DNS is shared by other apps; copy this hostname and apply it in Android settings. A different resolver may help only with DNS-based blocks, not all network or regional restrictions.",
+            text = "This DNS-only VPN is scoped to Luminous, shows Android's VPN indicator, and may conflict with another VPN. It does not hide your IP or tunnel website traffic. The chosen resolver can see the domain lookups it receives. Android Private DNS below is a separate device-wide setting. This first version forwards IPv4/UDP DNS; rare TCP-fallback or oversized DNS replies may fail. AdGuard DNS can block some domains at DNS level; this works alongside, not instead of, page-level filtering.",
             color = Muted,
             style = LuminousFonts.caption
         )
         Spacer(Modifier.height(Spacing.sm))
         TonalButton(
-            text = "Copy ${dnsProvider.hostname}",
+            text = "Copy ${dnsProvider.hostname} for Android Private DNS",
             icon = Icons.Default.ContentCopy,
             onClick = onCopyDnsHostname
         )
@@ -173,10 +182,10 @@ internal fun SettingsContent(
         )
 
         Spacer(Modifier.height(Spacing.xl))
-        SectionHeader("VPN")
+        SectionHeader("FULL VPN")
         LuminousCard {
             Text(
-                text = "A VPN needs a real operator and an exit server. Luminous includes neither, so it cannot provide a free VPN on its own. You can install a provider's free-tier VPN app or self-host WireGuard on a spare device at home (requires setup and an internet-reachable endpoint, and uses your home connection as the exit). Free services may have limits and their own privacy policies; Luminous will not claim a tunnel is active unless one is actually connected.",
+                text = "Luminous does not provide a full-traffic VPN, exit server, or free VPN account. For a full VPN, choose a reputable provider with a transparent privacy policy and review its current free-tier limits; avoid unknown services promising unlimited free access. Android generally allows only one active VPN, so another VPN may replace Luminous DNS. Turn off the Luminous DNS switch before connecting to a different VPN if they conflict.",
                 color = Muted,
                 style = LuminousFonts.caption
             )

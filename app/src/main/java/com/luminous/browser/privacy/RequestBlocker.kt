@@ -6,8 +6,9 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Request blocker used by the WebView interceptor.
  *
- * EasyList and EasyPrivacy are cached locally and refreshed over HTTPS at most once per day. A
- * compact built-in fallback remains active when the device is offline or either subscription fails.
+ * The Brave-derived native matcher uses cached EasyList, Fanboy's Annoyance and EasyPrivacy
+ * subscriptions, refreshed over HTTPS at most once per day. Compact built-in host rules remain as
+ * an offline starter fallback when no downloaded list is available.
  */
 class RequestBlocker(context: Context) {
     private val engine = sharedEngine(context)

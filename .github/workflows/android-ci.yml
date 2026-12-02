@@ -23,6 +23,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Android SDK tools
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK and CMake for native filter engine
+        run: sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Install Gradle without a persistent cache
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -37,7 +41,7 @@ jobs:
           gradle --no-daemon clean 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
       - name: Build and run unit tests
         shell: bash
-        run: gradle --no-daemon --no-build-cache testDebugUnitTest assembleDebug assembleRelease --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
+        run: gradle --no-daemon --no-build-cache testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
       - name: Surface build errors in check annotations
         if: failure()
         shell: bash
@@ -50,4 +54,4 @@ jobs:
       # The runner is ephemeral; do not upload APKs or save Gradle caches as GitHub artifacts.
       - name: Remove transient build outputs
         if: always()
-        run: rm -rf .gradle build app/build "$RUNNER_TEMP/gradle-build.log"
+        run: rm -rf .gradle build app/build adblock-client/build "$RUNNER_TEMP/gradle-build.log"
